@@ -26,9 +26,25 @@ void Scene::Update(float dt) {
     pendingObjects.clear();
 }
 
+namespace {
+    // 半透明の部品の遠さ(大きいほど奥=先に描く)
+    float GetSortDepth(const Component& component) {
+        XMFLOAT3 position;
+        if (!component.HasSortPosition(position))
+            XMStoreFloat3(&position, component.GetOwner()->transform.GetWorldMatrix().r[3]);
+
+        const XMFLOAT3& eye = Image::GetCamera3D().position;
+        // 2Dは遠近が無いので奥行き(z)だけ。深度バッファに書く値と同じ「カメラのzからの差」にして、3Dの距離と比べられるようにする
+        if (component.IsSortedAs2D()) return position.z - eye.z;
+        return XMVectorGetX(XMVector3Length(XMLoadFloat3(&position) - XMLoadFloat3(&eye)));
+    }
+}
+
 void Scene::Draw() {
     // パス1: UIモードのスプライト以外(3Dメッシュ・Worldスプライト・Text・ゲージなど)を、
-    // drawPriorityが小さいもの(スカイボックスなど)から順に、同じdrawPriority内ではz座標が小さいものから順に描画する。
+    // drawPriorityが小さいもの(スカイボックスなど)から順に描画する。
+    // 同じdrawPriority内では、先に不透明な部品を全部(z座標が小さいものから順に)描き、その後で半透明の部品を遠い順に描き、
+    // 最後に2Dのデバッグ線(IsDrawnAfterTransparent)を描く。
     // UIモードのスプライトは、描かずにImageの「UIキュー」へ積んでおく(後のパス2で描く)。
     // objects自体の並び順(Update順や生成順)は変えたくないので、描画用の一時リストだけ作ってソートする
     struct DrawItem {
@@ -48,10 +64,49 @@ void Scene::Draw() {
             return a.obj->transform.position.z < b.obj->transform.position.z;
         });
 
+    struct LaterItem {
+        Component* component;
+        float depth;   // 遠さ(半透明の並べ替え用)
+        int order;     // 作った順
+    };
+    std::vector<LaterItem> transparentOrder;    // 半透明の部品
+    std::vector<LaterItem> lastOrder;           // 半透明より後に描く部品
+    std::vector<Component*> transparents;       // 今のオブジェクトの半透明の部品
+    std::vector<Component*> afterTransparents;  // 今のオブジェクトの、半透明より後に描く部品
+
     Image::BeginUiQueue();
-    for (auto& item : drawOrder) {
-        Image::SetDrawOrder(item.obj->GetDrawPriority(), item.order);   // UIモードの描画を積む時の並び(drawPriority → 作った順)
-        item.obj->Draw();
+    for (size_t i = 0; i < drawOrder.size(); ) {
+        const int priority = drawOrder[i].obj->GetDrawPriority();
+        transparentOrder.clear();
+        lastOrder.clear();
+
+        // 不透明: 同じdrawPriorityの物を全部描きながら、後で描く部品を集める
+        for (; i < drawOrder.size() && drawOrder[i].obj->GetDrawPriority() == priority; i++) {
+            const DrawItem& item = drawOrder[i];
+            Image::SetDrawOrder(priority, item.order);   // UIモードの描画を積む時の並び(drawPriority → 作った順)
+            transparents.clear();
+            afterTransparents.clear();
+            item.obj->DrawOpaque(transparents, afterTransparents);
+            for (Component* component : transparents)
+                transparentOrder.push_back({ component, GetSortDepth(*component), item.order });
+            for (Component* component : afterTransparents)
+                lastOrder.push_back({ component, 0.f, item.order });
+        }
+
+        // 後で描く部品を1つ描く(集めた後に、非アクティブ・無効にされた物は描かない)
+        auto drawLater = [priority](const LaterItem& item) {
+            if (!item.component->GetOwner()->GetIsActive() || !item.component->IsEnabled()) return;
+            Image::SetDrawOrder(priority, item.order);
+            item.component->Draw();
+        };
+
+        // 半透明: 遠い物から順に描く(同じ遠さは、集めた順のまま)
+        std::stable_sort(transparentOrder.begin(), transparentOrder.end(),
+            [](const LaterItem& a, const LaterItem& b) { return a.depth > b.depth; });
+        for (const LaterItem& item : transparentOrder) drawLater(item);
+
+        // 最後: 2Dのデバッグ線など(画像の上に重ねる。集めた順のまま)
+        for (const LaterItem& item : lastOrder) drawLater(item);
     }
 
     // パス2: 積んだUIモードのスプライトを、drawPriority → 作った順(zは使わない)に、深度を使わず最前面に描く

@@ -46,7 +46,13 @@ void SpriteRenderer::Draw() {
         }
     }
 
-    Image::Draw(world, texID, color, sheet, mode, billboardLockX, billboardLockY, billboardLockZ);
+    // 半透明の物は深度を書かない
+    Image::Draw(world, texID, color, sheet, mode, billboardLockX, billboardLockY, billboardLockZ, BlendMode::Normal, !IsTransparent());
+}
+
+bool SpriteRenderer::HasSortPosition(DirectX::XMFLOAT3& position) const {
+    position = GetOwner()->transform.GetWorldTransform().position;
+    return true;
 }
 
 void SpriteRenderer::Uninit() {

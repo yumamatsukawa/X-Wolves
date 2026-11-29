@@ -40,6 +40,9 @@ private:
     // パーツごとの「モデル空間」の行列を作り直す(modelMatrices。描く時と影を描く時に使う)
     void UpdateModelMatrices();
 
+    // 形のあるパーツが2つ以上あるか(半透明の枠線を付けるかの判定に使う。model がある時だけ呼ぶ)
+    bool HasMultipleShapes() const;
+
 public:
     // 例: obj->AddComponent<ModelRenderer>(L"Assets/Models/Tank.fbx");
     // 読み込めなかった時は何も描かない(出力ウィンドウに理由が出る)
@@ -81,6 +84,12 @@ public:
         material.outlineWidth = widthPixels;
         material.outlineSeeThrough = seeThrough;
     }
+
+    // 画像に透明な部分がある時は true にする(自動では分からないため)。色のaが1未満の物は、呼ばなくても半透明になる。
+    // 半透明のモデル(半透明のパーツが混ざる物も)は、全パーツをまとめて、不透明な物の後に遠い順で描く。
+    // モデルの中は、不透明なパーツ → 半透明のパーツの順(半透明のパーツどうしは並べ替えない)。形のあるパーツが複数ある半透明のモデルには、枠線を付けない
+    void SetTransparent(bool value) { material.transparent = value; }
+    bool IsTransparent() const override;
 
     // trueにすると、カメラに映らない(画面の外の)時は描かなくなる(既定はfalse)。物理(当たり判定)は止まらない。
     // 大きさは「止まっている姿の一番遠い頂点」×1.5(余裕)。アニメーションで大きく動く・遠くへはみ出すモデルは、

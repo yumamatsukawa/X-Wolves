@@ -105,4 +105,6 @@ public:
     void Init() override;
     void Draw() override;
     void Uninit() override;
+    // 背景も文字も不透明な板だけが不透明。それ以外は、同じ drawPriority の不透明な物の後に遠い順で描く
+    bool IsTransparent() const override { return background.w < 1.f || style.color.w < 1.f; }
 };

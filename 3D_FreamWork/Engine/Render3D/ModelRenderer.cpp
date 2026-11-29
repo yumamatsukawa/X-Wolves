@@ -70,6 +70,23 @@ void ModelRenderer::UpdateModelMatrices() {
     }
 }
 
+bool ModelRenderer::IsTransparent() const {
+    if (material.IsTransparent()) return true;
+    if (!model || !useModelColors) return false;
+
+    // パーツの色に半透明があるか
+    for (int i = 0; i < model->GetNodeCount(); i++)
+        if (model->GetNode(i).color.w < 1.f) return true;
+    return false;
+}
+
+bool ModelRenderer::HasMultipleShapes() const {
+    int shapes = 0;
+    for (int i = 0; i < model->GetNodeCount(); i++)
+        if (!model->GetNode(i).vertices.empty()) shapes++;   // 骨で曲げるパーツも vertices を持つ
+    return shapes > 1;
+}
+
 void ModelRenderer::Draw() {
     if (!model) return;
 
@@ -95,16 +112,23 @@ void ModelRenderer::Draw() {
     UpdateModelMatrices();
     int count = model->GetNodeCount();
 
-    // 枠線: パーツを描いた直後に、そのパーツの外側へ描く(本物を深度に書かない物には付けない)
+    // 枠線: パーツを描いた直後に、そのパーツの外側へ描く(material.depthWrite = false の物には付けない)
     bool drawOutline = material.outlineWidth > 0.f && material.depthWrite;
+    // 半透明で形のあるパーツが複数あるモデルにも付けない(パーツが深度を書かないので、ほかのパーツの内側に枠線が出るため)
+    if (drawOutline && IsTransparent() && HasMultipleShapes()) drawOutline = false;
     if (drawOutline && lod.outlineDistance > 0.f && Lod::IsBeyond(ownerWorld, lodRadius, lod.outlineDistance)) {
         drawOutline = false;   // 遠い物には枠線を付けない
         RenderStats::AddLodCulled();
     }
 
     // 形のあるパーツを描く。3D専用カメラ(GetCamera3D)とシーン共通の光源を使うのはMeshRendererと同じ
-    for (int i = 0; i < count; i++) {
+    // 不透明なパーツ → 半透明のパーツの順に、2回に分ける(半透明のパーツ越しに、後ろのパーツが見えるように)
+    for (int n = 0; n < count * 2; n++) {
+        const int i = n % count;
         const ModelNode& node = model->GetNode(i);
+        const bool partTransparent = material.IsTransparent() || (useModelColors && node.color.w < 1.f);
+        if (partTransparent != (n >= count)) continue;
+
         unsigned int texID = (overrideTexID != UINT_MAX) ? overrideTexID : nodeTexIDs[i];
         ID3D11ShaderResourceView* texture = (texID != UINT_MAX) ? Image::GetTextureView(texID) : nullptr;
 

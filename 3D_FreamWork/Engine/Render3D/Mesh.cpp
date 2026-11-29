@@ -454,8 +454,10 @@ void Mesh::DrawLines2D(const XMMATRIX& world, const Camera& camera2D, XMFLOAT4 c
 }
 
 void Mesh::Draw(const XMMATRIX& world, const Camera& camera, const Material& material, const Light& light) {
+    // 半透明の物は、深度を比べるだけで書かない(後ろの物が消えないように)
+    const bool writeDepth = material.depthWrite && !material.IsTransparent();
     DrawWithMatrices(world, camera.GetViewMatrix(), camera.GetProjectionMatrix(aspectRatio), camera.position, material,
-        light, material.depthWrite ? depthStencilState : depthStencilStateNoWrite);
+        light, writeDepth ? depthStencilState : depthStencilStateNoWrite);
 }
 
 void Mesh::DrawWithMatrices(const XMMATRIX& world, const XMMATRIX& viewMatrix, const XMMATRIX& projMatrix, XMFLOAT3 eyePosition,

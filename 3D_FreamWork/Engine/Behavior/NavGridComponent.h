@@ -68,4 +68,5 @@ public:
     void Update(float dt) override;
     void Draw() override;
     void Uninit() override;
+    bool IsDrawnAfterTransparent() const override { return grid.GetSettings().plane == MovePlane::XY; }   // 2Dの線は、半透明の画像より後に描く
 };
