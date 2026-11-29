@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include <DirectXMath.h>
 #include "../Physics/Collider.h"
 
 class GameObject;
@@ -23,6 +24,17 @@ public:
     virtual void Uninit() {}
     // GameObject::SetActive()が呼ばれた時に通知される(ObjectPoolでの使い回し検知などに使う)
     virtual void OnActiveChanged(bool active) {}
+
+    // ─── 描く順番(Scene::Draw が使う) ──────────
+    // 半透明の物を描く部品は true を返す。同じ drawPriority の不透明な物を全部描いた後に、遠い物から順に Draw が呼ばれる。
+    // 自分で作った部品が Mesh::Draw / Image::Draw で半透明の物を描く時は、override して true を返す
+    virtual bool IsTransparent() const { return false; }
+    // 遠さを測る位置(ワールド座標)がオーナーの位置と違う時は、position に入れて true を返す
+    virtual bool HasSortPosition(DirectX::XMFLOAT3& position) const { return false; }
+    // 2D(遠近なし)で描く部品は true。カメラからの距離ではなく、z(大きいほど奥)で比べる
+    virtual bool IsSortedAs2D() const { return false; }
+    // 同じ drawPriority の半透明の物より後に描く部品は true(深度を使わない2Dのデバッグ線を、画像の上に重ねるため)
+    virtual bool IsDrawnAfterTransparent() const { return false; }
 
     // ─── 当たり判定のコールバック ───────────────
     // 付いているGameObjectが誰かと当たった時、その全Componentに通知される。

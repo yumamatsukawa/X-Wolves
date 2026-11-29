@@ -115,23 +115,28 @@ public:
     // スカイボックス用: drawPriorityで必ず最初に描画させた上でこれをfalseにすることで、
     // 「深度テストで他の3Dオブジェクトと競合する遠景」ではなく「常に一番奥にある背景」として
     // 描画できる(深度バッファの精度に依存しない、Z-fightingが起こり得ない実装)。
+    // 半透明(material.IsTransparent(): color.a が1未満か transparent = true)の時も、深度は書かない(depthWrite の値は変えない)。
+    // Component から直接呼んで半透明の物を描く時は、その Component の IsTransparent() も true にする(後ろの不透明な物より後に描くため)
     // ※material.texture(パス)はここでは使わない。画像は SetTexture で渡す(MeshRenderer / ModelRenderer が読んで渡す)
     void Draw(const Transform& transform, const Camera& camera, const Material& material, const Light& light);
     // ワールド行列を直接渡す版(ModelRendererが、パーツごとに累積した行列で描く時に使う)
     void Draw(const XMMATRIX& world, const Camera& camera, const Material& material, const Light& light);
 
-    // 色だけ指定する版(既定のマテリアルで描く)。writeDepth = false で深度に書き込まない
+    // 色だけ指定する版(既定のマテリアルで描く)。writeDepth = false か、color のaが1未満の時は深度に書き込まない
     void Draw(const Transform& transform, const Camera& camera, XMFLOAT4 color, const Light& light, bool writeDepth = true);
     void Draw(const XMMATRIX& world, const Camera& camera, XMFLOAT4 color, const Light& light, bool writeDepth = true);
     // 2D用の線の描き方: 2Dスプライト(SpriteMode::World2D)と同じ「2D(正射影)」で描く。ワールドの x,y から camera2D(Image::GetCamera())の x,y を引いた値が、
     // そのまま画面のピクセルになる(zで位置・大きさは変わらない)。深度テストも書き込みもしないので、描いた時点で、それまでに描いた物の上に出る(UIより手前には出ない: UIは最後に描く)。
     // 2D(XY平面)のデバッグ線(コライダーの枠・視野・経路)用。線のメッシュ(Create○○Outline)と組み合わせる
+    // Engine のデバッグ線は、半透明の画像より後に描く(Component::IsDrawnAfterTransparent)。自分の Component から呼んで画像の上に出したい時も、これを true にする
     void DrawLines2D(const XMMATRIX& world, const Camera& camera2D, XMFLOAT4 color, const Light& light);
     void DrawLines2D(const Transform& transform, const Camera& camera2D, XMFLOAT4 color, const Light& light);
     // 枠線を描く(本物を Draw した直後に呼ぶ)。物の外側に、画面上で widthPixels ピクセルの太さの線を color で描く(遠くても近くても同じ太さ)。
     // 法線の向きに膨らませた物の裏向きの面だけを描く。widthPixels <= 0 や color.w <= 0、線のメッシュでは何もしない。
     // 深度は書く(本物の裏側の深さを、太さに応じて少し手前へずらした値)ので、手前の物には隠される。本物の見えている画素には、ステンシルで描かない(内側に漏れない)。影は落とさず・受けず、光の影響も受けない。
-    // 本物を深度に書かない描き方(material.depthWrite = false)の物には使わない(内側まで枠線の色になる)
+    // 本物を深度に書かない描き方(material.depthWrite = false)の物には使わない(内側まで枠線の色になる)。
+    // 半透明(depthWrite は true のままで、自動で深度を書かない物)には使える: 内側はステンシルで描かないので塗られない。
+    // ただし印はこのメッシュの分だけなので、半透明の物を複数のメッシュで作る時は使わない(ほかのメッシュの内側に枠線が出る。ModelRenderer は付けない)
     // seeThrough = true にすると、手前に別の物があって本物が隠れていても、シルエットの外側の輪を深度テストなしで描く(壁越しに見える枠線。シルエットの内側には描かない)。
     // その物より後に描かれる物(壁など)が枠線を上書きするので、その物の描画順(drawPriority)を大きくしておく。既定のfalseは今まで通り
     void DrawOutline(const XMMATRIX& world, const Camera& camera, XMFLOAT4 color, float widthPixels, bool seeThrough = false);

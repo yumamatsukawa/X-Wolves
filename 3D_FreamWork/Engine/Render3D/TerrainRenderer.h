@@ -66,4 +66,12 @@ public:
     void DrawShadow(const Shadow::LightView& light) override;
     void Draw() override;
     void Uninit() override;
+
+    // 半透明(material の色のaが1未満か transparent = true)の時は、地形を囲む球の中心までの距離で並べて描く
+    bool IsTransparent() const override { return meshReady && material.IsTransparent(); }
+    bool HasSortPosition(XMFLOAT3& position) const override {
+        float radius;
+        GetBoundingSphere(position, radius);
+        return true;
+    }
 };

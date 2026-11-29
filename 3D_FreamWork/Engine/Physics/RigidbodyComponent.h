@@ -62,6 +62,7 @@ public:
     void Draw() override;
     void Uninit() override;
     void OnActiveChanged(bool active) override;
+    bool IsDrawnAfterTransparent() const override { return flat2D; }   // 2Dの枠(深度を使わない線)は、半透明の画像より後に描く
 
     // trueにすると、全てのRigidbodyComponentの当たり判定の形・大きさを、
     // 枠線(緑=通常の当たり判定、黄=すり抜けるトリガー)で描画する。

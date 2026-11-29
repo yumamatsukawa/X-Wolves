@@ -15,11 +15,12 @@
 // GameObjectに「3Dメッシュを描画する見た目」を持たせるComponent。
 // SpriteRendererの3D版。Cameraを使ってWorld/View/Projectionで描画する。
 // 見た目(色・画像・光沢・自発光・半透明など)は Material にまとめて持つ。
-// SetColor / SetTexture / SetUnlit / SetDepthWrite は、Material の項目を書き換える短い書き方。
+// SetColor / SetTexture / SetUnlit / SetDepthWrite / SetTransparent は、Material の項目を書き換える短い書き方。
+// 半透明: 色のaが1未満か SetTransparent(true) の物は、不透明な物の後に遠い順で描き、深度は書かない(後ろの物が透けて見える)。
 // 影: material.castShadow = true にすると、Shadow が有効な時に影を落とす(Shadow に自分を登録しておき、影のパスで深度だけ描く)。
 // 影を受けるかは material.receiveShadow。
 // 縁の光 / 枠線: SetRimLight / SetOutline(material の rim* / outline* を書き換える短い書き方)。どちらも既定はオフ。
-// 枠線は、本物を描いた直後に Mesh::DrawOutline で描く(material.depthWrite = false の物には描かない)。影は落とさず・受けない
+// 枠線は、本物を描いた直後に Mesh::DrawOutline で描く(material.depthWrite = false の物には描かない。半透明でも depthWrite が true なら描く)。影は落とさず・受けない
 // 距離で省く(LOD): GetLod().drawDistance / shadowDistance / outlineDistance を決めると、カメラから遠い物を描かない/影を落とさない/枠線を描かない(既定は0=いつも)。
 // 距離は「カメラから物の球の表面まで」(Lod.h)。数は RenderStats / Visibility::GetCulledCount で確認する
 class MeshRenderer : public Component, public Shadow::Caster {
@@ -122,6 +123,10 @@ public:
     // スカイボックス用: GetOwner()->SetDrawPriority()で必ず最初に描画させた上でこれをfalseにする
     void SetDepthWrite(bool value) { material.depthWrite = value; }
 
+    // 画像(png)に透明な部分がある時は true にする(自動では分からないため)。色のaが1未満の物は、呼ばなくても半透明になる
+    void SetTransparent(bool value) { material.transparent = value; }
+    bool IsTransparent() const override { return material.IsTransparent(); }
+
     // trueにすると、カメラに映らない(画面の外の)時は描かなくなる(既定はfalse)。
     // 物理(当たり判定)は止まらない。SetDepthWrite(false)(スカイボックスなど画面全体を覆う物)の時は、trueでも判定しない。
     // 大きさは「頂点の一番遠い点」から求める。物が画面の端で消えて見えたら、falseに戻す(Visibility::GetCulledCountで確認)
@@ -182,7 +187,7 @@ public:
         // 光を使うかどうか(unlit)は、material.lit がシェーダーに伝える
         mesh->Draw(world, Image::GetCamera3D(), material, Image::GetLight());
 
-        // 枠線: 本物を描いた直後に描く(本物を深度に書かない物=スカイボックス・半透明の板には付けない)。遠い物には付けない
+        // 枠線: 本物を描いた直後に描く(material.depthWrite = false の物には付けない)。遠い物には付けない
         if (material.outlineWidth > 0.f && material.depthWrite) {
             if (lod.outlineDistance > 0.f && Lod::IsBeyond(world, boundingRadius, lod.outlineDistance)) {
                 RenderStats::AddLodCulled();

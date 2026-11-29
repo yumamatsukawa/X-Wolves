@@ -25,6 +25,7 @@ private:
     bool billboardLockZ = true;
 
     bool frustumCulling = false;   // trueなら、画面の外にある時は描かない
+    bool transparent = false;      // trueなら、色のaが1でも半透明として描く(2D・3Dモードだけ)
 
 public:
     SpriteRenderer() = default;
@@ -66,6 +67,14 @@ public:
     // ※HPバーや文字のように画面に固定する物は、falseのままにする
     void SetFrustumCulling(bool enabled) { frustumCulling = enabled; }
     bool IsFrustumCulling() const { return frustumCulling; }
+
+    // 画像に透明な部分がある時は true にする(自動では分からないため)。色のaが1未満の物は、呼ばなくても半透明になる。
+    // 2D・3Dモードの半透明の物は、不透明な物の後に遠い順(2Dはzが大きい順)で描き、深度は書かない。UIモードの順は変わらない。
+    // ※スプライトのシェーダーは、透明度(画像のa × 色のa)が0.5未満の所を描かない
+    void SetTransparent(bool value) { transparent = value; }
+    bool IsTransparent() const override { return mode != SpriteMode::UI && (transparent || color.w < 1.f); }
+    bool HasSortPosition(DirectX::XMFLOAT3& position) const override;   // 描く位置(親をたどったワールド座標)
+    bool IsSortedAs2D() const override { return mode == SpriteMode::World2D; }
 
     void Draw() override;
     void Uninit() override;
