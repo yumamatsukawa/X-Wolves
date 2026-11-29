@@ -22,8 +22,8 @@ GameObject* CreateOni(Scene& scene)
 	rigidbody->SetUseGravity(false);
 	rigidbody->SetFreezeRotation(true);
 
-	oni->AddComponent<OniController>();
 	oni->AddComponent<OniCameraController>();
+	oni->AddComponent<OniController>();
 
 	return oni;
 }
