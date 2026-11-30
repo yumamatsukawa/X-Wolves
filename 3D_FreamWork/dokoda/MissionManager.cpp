@@ -24,24 +24,24 @@ void MissionManager::Init()
 
 void MissionManager::Update(float dt)
 {
-	for (int missionID = 0; missionID < MISSION_COUNT ; missionID++)
+	for (int missionIndex = 0; missionIndex < MISSION_COUNT ; missionIndex++)
 	{ 
 		// すでにクリア済みのMissionは確認しない
-		if (missions[missionID].isCompleted) continue;
+		if (missions[missionIndex].isCompleted) continue;
 
 		// MissionPointが生成されているか
-		GameObject* missionPoint = missionPoints[missionID];
+		GameObject* missionPoint = missionPoints[missionIndex];
 		if (!missionPoint) continue;
 
 		// MissionPointからMissionComponentを取得
 		MissionComponent* missionComponent = missionPoint->GetComponent<MissionComponent>();
 		if (!missionComponent) continue;
 
-		// MissionComponentが未クリア (関数名を合わせる)
-		// if (!missionComponent->IsCleared()) continue;
+		// MissionComponentが未クリア
+		if (!missionComponent->IsCleard()) continue;
 
 		// 配列番号を管理IDとしてクリア状態を更新
-		CompleteMission(missionID);
+		CompleteMission(missionIndex);
 	}
 }
 
@@ -55,13 +55,13 @@ void MissionManager::Uninit()
 
 void MissionManager::Reset()
 {
-	for (int missionID = 0; missionID < MISSION_COUNT; missionID++)
+	for (int missionIndex = 0; missionIndex < MISSION_COUNT; missionIndex++)
 	{
-		// TypeIDは0~9の固定番号
-		missions[missionID].typeID = missionID;
+		// 現在はCSV Mission ID 0～9を固定で使用
+		missions[missionIndex].missionID = missionIndex;
 
 		// Manager上のクリア状態を初期化
-		missions[missionID].isCompleted = false;
+		missions[missionIndex].isCompleted = false;
 	}
 
 	// 達成通知の状態を初期化
@@ -69,15 +69,15 @@ void MissionManager::Reset()
 	allCompletionNotified = false;
 }
 
-bool MissionManager::IsMissionCompleted(int missionID) const
+bool MissionManager::IsMissionCompleted(int missionIndex) const
 {
 	// 管理IDの範囲外
-	if (missionID < 0 || missionID >= MISSION_COUNT)
+	if (missionIndex < 0 || missionIndex >= MISSION_COUNT)
 	{
 		return false;
 	}
 
-	return missions[missionID].isCompleted;
+	return missions[missionIndex].isCompleted;
 }
 
 void MissionManager::CreateMissionPoints()
@@ -88,26 +88,26 @@ void MissionManager::CreateMissionPoints()
 	Scene* scene = owner->GetScene();
 	if (!scene) return;
 
-	for (int missionID = 0;missionID < MISSION_COUNT;missionID++)
+	for (int missionIndex = 0;missionIndex < MISSION_COUNT;missionIndex++)
 	{
 		// 現在はTypeID 0~9の固定
-		const int typeID = missions[missionID].typeID;
+		const int missionID = missions[missionIndex].missionID;
 
 		// missionPointの生成
-		missionPoints[missionID] = CreateMissionPoint(*scene, typeID);
+		missionPoints[missionIndex] = CreateMissionPoint(*scene, missionID);
 	}
 }
 
-bool MissionManager::CompleteMission(int missionID)
+bool MissionManager::CompleteMission(int missionIndex)
 {
 	// 管理IDの範囲外
-	if (missionID < 0 || missionID >= MISSION_COUNT) return;
+	if (missionIndex < 0 || missionIndex >= MISSION_COUNT) return false;
 
 	// すでにクリア済み
-	if (missions[missionID].isCompleted) return;
+	if (missions[missionIndex].isCompleted) return false;
 
 	// Missionをクリア状態に変更
-	missions[missionID].isCompleted = true;
+	missions[missionIndex].isCompleted = true;
 
 
 	// 7個・10個達成を確認

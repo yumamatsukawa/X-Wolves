@@ -12,15 +12,13 @@ private:
 	// Missionの状態
 	struct MissionState
 	{
-		int typeID = -1;		// CSV上のMission種類ID
-		bool isCompleted;	// クリア済みか
+		int missionID = -1;		// CSV上のMission ID
+		bool isCompleted = false;	// クリア済みか
 	};
 
 	// ミッション数
 	static constexpr int MISSION_COUNT = 10;	// Mission総数
 	static constexpr int CLEAR_COUNT = 7;		// クリアに必要なクリア数
-
-	static constexpr int TYPE_COUNT = 3;		// 現在使用するMission種類数
 
 	// missionPoint配列
 	std::array<GameObject*, MISSION_COUNT> missionPoints{};
@@ -39,11 +37,11 @@ public:
 	
 	void Reset();
 
-	bool IsMissionCompleted(int missionID) const;		// 指定されたMissionがクリア済みか
+	bool IsMissionCompleted(int missionIndex) const;		// 指定されたMissionがクリア済みか
 
 private:
 	void CreateMissionPoints();				// missionPointの生成
-	bool CompleteMission(int missionID);			// 指定されたMissionをクリア状態にする
+	bool CompleteMission(int missionIndex);			// 指定されたMissionをクリア状態にする
 	int GetCompletedMissionCount() const;				// クリア済みMission数を取得
 	void CheckCompletionEvents();						// 7個・10個達成時の通知を確認
 };
