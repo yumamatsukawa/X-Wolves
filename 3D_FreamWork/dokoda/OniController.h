@@ -1,7 +1,8 @@
 ﻿#pragma once
 #include "../Engine/Core/Component.h"
-#include <DirectXMath.h>
+#include "../Engine/Core/Timer.h"
 
+// 鬼を入力どおりに動かし、画面中央の判定をする(ホストとオフラインだけ働く)
 class OniController : public Component
 {
 private:
@@ -15,13 +16,19 @@ private:
 
 	XMFLOAT3 zoomRemaining = {}; // 拡大縮小で、これから進む分
 	XMFLOAT3 zoomVelocity = {};  // 前のフレームに出した拡大縮小の速度
-	float stunTimer = 0.0f;      // 操作できない残り時間（0以下なら操作できる）
+	float yaw = 0.0f;            // 入力で届いた左右の向き（ラジアン）
+	float pitch = -XM_PIDIV4;    // 入力で届いた上下の向き（ラジアン。負で下向き）
+	int wheelCount = 0;          // 前に受け取ったホイールの合計の値
+	bool hasWheelCount = false;  // ホイールの値を一度でも受け取ったか
+
+	Timer stunTimer{ STUN_DURATION };   // 操作できない時間を数える
 
 public:
+	void Init() override;
 	void Update(float dt) override;
 
 	// 操作できない状態か
-	bool IsStunned() const { return stunTimer > 0.0f; }
+	bool IsStunned() const { return !stunTimer.IsFinished(); }
 	// 画面中央に映っているオブジェクト（無ければnullptr）
 	GameObject* GetLookTarget() const;
 };

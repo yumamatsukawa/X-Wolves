@@ -152,6 +152,18 @@
     <ClCompile Include="StartButton.cpp" />
     <ClCompile Include="TitleScene.cpp" />
     <ClCompile Include="UniqueNpc.cpp" />
+    <ClCompile Include="LobbyScene.cpp" />
+    <ClCompile Include="LobbyMenu.cpp" />
+    <ClCompile Include="LobbyController.cpp" />
+    <ClCompile Include="Match.cpp" />
+    <ClCompile Include="NetMatch.cpp" />
+    <ClCompile Include="NetMatchManager.cpp" />
+    <ClCompile Include="PlayerInputController.cpp" />
+    <ClCompile Include="OniInputController.cpp" />
+    <ClCompile Include="MatchStateManager.cpp" />
+    <ClCompile Include="MatchHudController.cpp" />
+    <ClCompile Include="MatchState.cpp" />
+    <ClCompile Include="MatchHud.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Button.h" />
@@ -180,6 +192,19 @@
     <ClInclude Include="NPC.h" />
     <ClInclude Include="TitleScene.h" />
     <ClInclude Include="UniqueNpc.h" />
+    <ClInclude Include="LobbyScene.h" />
+    <ClInclude Include="LobbyMenu.h" />
+    <ClInclude Include="LobbyController.h" />
+    <ClInclude Include="Match.h" />
+    <ClInclude Include="MatchInput.h" />
+    <ClInclude Include="NetMatch.h" />
+    <ClInclude Include="NetMatchManager.h" />
+    <ClInclude Include="PlayerInputController.h" />
+    <ClInclude Include="OniInputController.h" />
+    <ClInclude Include="MatchStateManager.h" />
+    <ClInclude Include="MatchHudController.h" />
+    <ClInclude Include="MatchState.h" />
+    <ClInclude Include="MatchHud.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Engine\Engine.vcxproj">

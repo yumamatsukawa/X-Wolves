@@ -80,6 +80,42 @@
     <ClCompile Include="GimmickBuilding.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
+    <ClCompile Include="LobbyScene.cpp">
+      <Filter>Scenes</Filter>
+    </ClCompile>
+    <ClCompile Include="LobbyMenu.cpp">
+      <Filter>Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="LobbyController.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="Match.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="NetMatch.cpp">
+      <Filter>Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="NetMatchManager.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="PlayerInputController.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="OniInputController.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="MatchStateManager.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="MatchHudController.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="MatchState.cpp">
+      <Filter>Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="MatchHud.cpp">
+      <Filter>Objects</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Objects">
@@ -169,6 +205,45 @@
       <Filter>Objects</Filter>
     </ClInclude>
     <ClInclude Include="GimmickBuilding.h">
+      <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="LobbyScene.h">
+      <Filter>Scenes</Filter>
+    </ClInclude>
+    <ClInclude Include="LobbyMenu.h">
+      <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="LobbyController.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="Match.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="MatchInput.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="NetMatch.h">
+      <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="NetMatchManager.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="PlayerInputController.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="OniInputController.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="MatchStateManager.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="MatchHudController.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="MatchState.h">
+      <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="MatchHud.h">
       <Filter>Objects</Filter>
     </ClInclude>
   </ItemGroup>

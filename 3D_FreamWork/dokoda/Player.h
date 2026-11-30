@@ -3,7 +3,8 @@
 class Scene;
 class GameObject;
 
-// Player作成
-// controllableがfalseの時は、カメラと操作を付けない
-GameObject* CreatePlayer(Scene& scene, bool controllable = true);
+struct NetworkSpawnInfo;
+
+// 逃走者を作る(Network::Spawn のプレハブ。持ち主が自分の時だけ、カメラと入力が付く)
+GameObject* CreatePlayer(Scene& scene, const NetworkSpawnInfo& info);
 void UpdatePlayer(GameObject* player, GameObject* cameraObj, float dt);

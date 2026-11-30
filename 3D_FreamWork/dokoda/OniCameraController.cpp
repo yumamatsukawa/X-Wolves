@@ -1,5 +1,6 @@
 ﻿#include "OniCameraController.h"
-#include "OniController.h"
+#include "Match.h"
+#include "../Engine/Network/Network.h"
 #include "../Engine/Core/GameEngine.h"
 #include "../Engine/Core/GameObject.h"
 #include "../Engine/Core/Input.h"
@@ -29,9 +30,8 @@ void OniCameraController::Update(float dt) {
 
     if (Input::IsCursorLocked())
     {
-        // 操作不可中は、視点を動かさない
-        auto* controller = oni->GetComponent<OniController>();
-        if (!controller || !controller->IsStunned())
+        // 操作不可中は、視点を動かさない(操作不可はホストが決めて、共有の値で届く)
+        if (Network::GetSharedValue(Match::ONI_STUNNED_KEY, 0) == 0)
         {
             const XMFLOAT2 delta = Input::GetMouseDelta();
             yaw += delta.x * MOUSE_SENSITIVITY;
@@ -54,6 +54,10 @@ void OniCameraController::Update(float dt) {
 }
 
 XMFLOAT3 OniCameraController::GetLookDirection() const {
+    return MakeLookDirection(yaw, pitch);
+}
+
+XMFLOAT3 OniCameraController::MakeLookDirection(float yaw, float pitch) {
     const float cosPitch = std::cos(pitch);
     return {
         std::sin(yaw) * cosPitch,

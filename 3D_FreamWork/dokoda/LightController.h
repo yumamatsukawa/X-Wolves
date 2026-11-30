@@ -4,9 +4,12 @@
 #include"../Engine/Render3D/LightComponent.h"
 #include <DirectXMath.h>
 
-class LightController : public Component 
+// ライトの向き: 近くの逃走者がShift+矢印で回す(判定はホスト。向きは全員に同期する)
+class LightController : public Component
 {
 private:
+	static constexpr float CONTROL_RADIUS = 5.0f;   // ライトを回せる距離(水平。仮の値)
+
 	LightComponent* light = nullptr;
 
 	//一秒間の回転角度
@@ -27,6 +30,8 @@ private:
 
 	//rotateの向きをライトに反映する
 	void ApplyDirection();
+	//近くの逃走者の入力を調べて、rotateを回す
+	void Rotate(float dt);
 
 public:
 	void Init() override;
