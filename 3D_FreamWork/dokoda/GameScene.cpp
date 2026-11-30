@@ -13,8 +13,6 @@
 #include "NpcSpawner.h"
 #include "NetMatch.h"
 #include "Match.h"
-#include "MissionPoint.h"
-#include "MissionManager.h"
 #include "MatchState.h"
 #include "MatchHud.h"
 
@@ -44,7 +42,6 @@ void GameScene::Init()
         StartMatch(manager);
     }
 
-    CreateMissionPoints(*this, manager ? manager->GetComponent<MissionManager>() : nullptr);
     CreateNetMatch(*this);   // 鬼と逃走者はここから出現する
     auto* navigation = CreateNavigation(*this);
 

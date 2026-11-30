@@ -1,15 +1,17 @@
-#include "MissionManager.h"
+ï»¿#include "MissionManager.h"
 
 #include "MissionComponent.h"
-#include "MissionPoint.h"
+#include "Match.h"
 
 #include "../Engine/Core/EventBus.h"
 #include "../Engine/Core/GameObject.h"
 #include "../Engine/Core/Scene.h"
+#include "../Engine/Data/Csv.h"
+#include "../Engine/Network/Network.h"
 
 namespace
 {
-	// MissionManager‚©‚çGameManager‚Ö‚Ì’Ê’m–¼
+	// MissionManagerã‹ã‚‰GameManagerã¸ã®é€šçŸ¥å
 	constexpr const char* MISSION_ENOUGH_COMPLETED = "MissionEnoughCompleted";
 	constexpr const char* MISSION_ALL_COMPLETED = "MissionAllCompleted";
 }
@@ -17,30 +19,30 @@ namespace
 void MissionManager::Init()
 {
 	Reset();
-
-	// MissionPoint‚ğ¶¬
-	CreateMissionPoints();
 }
 
 void MissionManager::Update(float dt)
 {
+	// MissionPointã¯æœ€åˆã®Updateã§ç”Ÿæˆã™ã‚‹(Initã®æ™‚ç‚¹ã§ã¯ãƒ—ãƒ¬ãƒãƒ–ãŒã¾ã ç™»éŒ²ã•ã‚Œã¦ã„ãªã„)
+	if (!missionPointsSpawned) SpawnMissionPoints();
+
 	for (int missionIndex = 0; missionIndex < MISSION_COUNT ; missionIndex++)
 	{ 
-		// ‚·‚Å‚ÉƒNƒŠƒAÏ‚İ‚ÌMission‚ÍŠm”F‚µ‚È‚¢
+		// ã™ã§ã«ã‚¯ãƒªã‚¢æ¸ˆã¿ã®Missionã¯ç¢ºèªã—ãªã„
 		if (missions[missionIndex].isCompleted) continue;
 
-		// MissionPoint‚ª¶¬‚³‚ê‚Ä‚¢‚é‚©
+		// MissionPointãŒç”Ÿæˆã•ã‚Œã¦ã„ã‚‹ã‹
 		GameObject* missionPoint = missionPoints[missionIndex];
 		if (!missionPoint) continue;
 
-		// MissionPoint‚©‚çMissionComponent‚ğæ“¾
+		// MissionPointã‹ã‚‰MissionComponentã‚’å–å¾—
 		MissionComponent* missionComponent = missionPoint->GetComponent<MissionComponent>();
 		if (!missionComponent) continue;
 
-		// MissionComponent‚ª–¢ƒNƒŠƒA
+		// MissionComponentãŒæœªã‚¯ãƒªã‚¢
 		if (!missionComponent->IsCleard()) continue;
 
-		// ”z—ñ”Ô†‚ğŠÇ—ID‚Æ‚µ‚ÄƒNƒŠƒAó‘Ô‚ğXV
+		// é…åˆ—ç•ªå·ã‚’ç®¡ç†IDã¨ã—ã¦ã‚¯ãƒªã‚¢çŠ¶æ…‹ã‚’æ›´æ–°
 		CompleteMission(missionIndex);
 	}
 }
@@ -51,27 +53,28 @@ void MissionManager::Uninit()
 	{
 		missionPoint = nullptr;
 	}
+	missionPointsSpawned = false;
 }
 
 void MissionManager::Reset()
 {
 	for (int missionIndex = 0; missionIndex < MISSION_COUNT; missionIndex++)
 	{
-		// Œ»İ‚ÍCSV Mission ID 0`9‚ğŒÅ’è‚Åg—p
+		// ç¾åœ¨ã¯CSV Mission ID 0ï½9ã‚’å›ºå®šã§ä½¿ç”¨
 		missions[missionIndex].missionID = missionIndex;
 
-		// Managerã‚ÌƒNƒŠƒAó‘Ô‚ğ‰Šú‰»
+		// Managerä¸Šã®ã‚¯ãƒªã‚¢çŠ¶æ…‹ã‚’åˆæœŸåŒ–
 		missions[missionIndex].isCompleted = false;
 	}
 
-	// ’B¬’Ê’m‚Ìó‘Ô‚ğ‰Šú‰»
+	// é”æˆé€šçŸ¥ã®çŠ¶æ…‹ã‚’åˆæœŸåŒ–
 	enoughCompletionNotified = false;
 	allCompletionNotified = false;
 }
 
 bool MissionManager::IsMissionCompleted(int missionIndex) const
 {
-	// ŠÇ—ID‚Ì”ÍˆÍŠO
+	// ç®¡ç†IDã®ç¯„å›²å¤–
 	if (missionIndex < 0 || missionIndex >= MISSION_COUNT)
 	{
 		return false;
@@ -80,37 +83,49 @@ bool MissionManager::IsMissionCompleted(int missionIndex) const
 	return missions[missionIndex].isCompleted;
 }
 
-void MissionManager::CreateMissionPoints()
+void MissionManager::SpawnMissionPoints()
 {
-	// ManagerObject‚©‚çScene‚ğæ“¾
+	// ManagerObjectã‹ã‚‰Sceneã‚’å–å¾—
 	GameObject* owner = GetOwner();
 	if (!owner) return;
 	Scene* scene = owner->GetScene();
 	if (!scene) return;
 
-	for (int missionIndex = 0;missionIndex < MISSION_COUNT;missionIndex++)
-	{
-		// Œ»İ‚ÍTypeID 0~9‚ÌŒÅ’è
-		const int missionID = missions[missionIndex].missionID;
+	missionPointsSpawned = true;
 
-		// missionPoint‚Ì¶¬
-		missionPoints[missionIndex] = CreateMissionPoint(*scene, missionID);
+	const Csv table = Csv::Load(L"Assets/Data/Missions.csv");
+	for (int row = 0; row < table.GetRowCount(); row++)
+	{
+		const int missionID = table.GetInt(row, "Id", -1);
+		for (int missionIndex = 0; missionIndex < MISSION_COUNT; missionIndex++)
+		{
+			// CSVã«ç„¡ã„IDã¯ç”Ÿæˆã—ãªã„(æœªã‚¯ãƒªã‚¢ã®ã¾ã¾)ã€‚åŒã˜IDã®2è¡Œç›®ä»¥é™ã‚‚ç”Ÿæˆã—ãªã„
+			if (missions[missionIndex].missionID != missionID || missionPoints[missionIndex]) continue;
+
+			const DirectX::XMFLOAT3 position = {
+				table.GetFloat(row, "PosX", 0.0f),
+				table.GetFloat(row, "PosY", 0.0f),
+				table.GetFloat(row, "PosZ", 0.0f) };
+
+			// å…¨å“¡ã®ç”»é¢ã«å‡ºã™(æŒã¡ä¸»ã¯ã„ãªã„ã®ã§ -1)
+			missionPoints[missionIndex] = Network::Spawn(*scene, Match::MISSION_PREFAB_ID + missionID, -1, position);
+		}
 	}
 }
 
 bool MissionManager::CompleteMission(int missionIndex)
 {
-	// ŠÇ—ID‚Ì”ÍˆÍŠO
+	// ç®¡ç†IDã®ç¯„å›²å¤–
 	if (missionIndex < 0 || missionIndex >= MISSION_COUNT) return false;
 
-	// ‚·‚Å‚ÉƒNƒŠƒAÏ‚İ
+	// ã™ã§ã«ã‚¯ãƒªã‚¢æ¸ˆã¿
 	if (missions[missionIndex].isCompleted) return false;
 
-	// Mission‚ğƒNƒŠƒAó‘Ô‚É•ÏX
+	// Missionã‚’ã‚¯ãƒªã‚¢çŠ¶æ…‹ã«å¤‰æ›´
 	missions[missionIndex].isCompleted = true;
 
 
-	// 7ŒÂE10ŒÂ’B¬‚ğŠm”F
+	// 7å€‹ãƒ»10å€‹é”æˆã‚’ç¢ºèª
 	CheckCompletionEvents();
 
 	return true;
@@ -118,7 +133,7 @@ bool MissionManager::CompleteMission(int missionIndex)
 
 int MissionManager::GetCompletedMissionCount() const
 {
-	// ƒNƒŠƒA‚µ‚½mission”
+	// ã‚¯ãƒªã‚¢ã—ãŸmissionæ•°
 	int completedCount = 0;
 
 	for (const MissionState& mission : missions)
@@ -134,10 +149,10 @@ int MissionManager::GetCompletedMissionCount() const
 
 void MissionManager::CheckCompletionEvents()
 {
-	// ƒNƒŠƒA”
+	// ã‚¯ãƒªã‚¢æ•°
 	const int completedCount = GetCompletedMissionCount();
 
-	// Mission‚ğ7ŒÂˆÈã’B¬‚µ‚½Å‰‚Ì1‰ñ‚¾‚¯’Ê’m
+	// Missionã‚’7å€‹ä»¥ä¸Šé”æˆã—ãŸæœ€åˆã®1å›ã ã‘é€šçŸ¥
 	if (!enoughCompletionNotified && completedCount >= CLEAR_COUNT)
 	{
 		enoughCompletionNotified = true;
@@ -145,7 +160,7 @@ void MissionManager::CheckCompletionEvents()
 		EventBus::Get().Publish(MISSION_ENOUGH_COMPLETED);
 	}
 
-	// Mission‚ğ10ŒÂ’B¬‚µ‚½Å‰‚Ì1‰ñ‚¾‚¯’Ê’m
+	// Missionã‚’10å€‹é”æˆã—ãŸæœ€åˆã®1å›ã ã‘é€šçŸ¥
 	if (!allCompletionNotified && completedCount >= MISSION_COUNT)
 	{
 		allCompletionNotified = true;

@@ -2,6 +2,7 @@
 #include "Match.h"
 #include "Player.h"
 #include "Oni.h"
+#include "MissionPoint.h"
 #include "LobbyScene.h"
 #include "../Engine/Core/GameObject.h"
 #include "../Engine/Core/Scene.h"
@@ -23,6 +24,7 @@ void NetMatchManager::Init()
 	// プレハブの登録: ホストもクライアントも同じ内容で(クライアントはホストの知らせを受けてこれで作る)
 	Network::RegisterPrefab(Match::RUNNER_PREFAB_ID, CreatePlayer);
 	Network::RegisterPrefab(Match::ONI_PREFAB_ID, CreateOni);
+	RegisterMissionPointPrefabs();   // ミッション地点は MissionManager がホストで出現させる
 
 	// 通信が切れたらロビーへ戻る(this を使うので、シーンの Uninit で EventBus を Clear する)
 	EventBus::Get().Subscribe("NetworkDisconnected", [this]() { disconnected = true; });

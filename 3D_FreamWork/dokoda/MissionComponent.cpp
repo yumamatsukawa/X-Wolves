@@ -1,5 +1,4 @@
 ﻿#include "MissionComponent.h"
-#include "MissionManager.h"
 #include "Match.h"
 #include "MatchInput.h"
 #include "../Engine/Data/Csv.h"
@@ -28,10 +27,6 @@ void MissionComponent::Init()
 	count = table.GetInt(row, "Count", 1);
 	if (count < 1) count = 1;
 
-	GetOwner()->transform.position = {
-		table.GetFloat(row, "PosX", 0.0f),
-		table.GetFloat(row, "PosY", 0.0f),
-		table.GetFloat(row, "PosZ", 0.0f) };
 	radius = table.GetFloat(row, "Radius", 1.0f);
 	loaded = true;
 
@@ -77,7 +72,6 @@ void MissionComponent::CheckClear()
 	if (cleared || done < count) return;
 
 	cleared = true;
-	if (missionManager) missionManager->CompleteMission(missionID);
 }
 
 bool MissionComponent::UpdateEmote(float dt)

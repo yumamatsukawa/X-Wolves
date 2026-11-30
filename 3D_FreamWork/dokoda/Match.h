@@ -11,6 +11,7 @@ namespace Match
 
 	static constexpr int RUNNER_PREFAB_ID = 1; // Network::Spawn で使うプレハブの番号(逃走者)
 	static constexpr int ONI_PREFAB_ID = 2;    // 同じく(鬼)
+	static constexpr int MISSION_PREFAB_ID = 100; // 同じく(ミッション地点。この番号+ミッションId で 100〜109 を使う)
 
 	static constexpr const char* ONI_INDEX_KEY   = "OniIndex";   // 共有の値: 鬼にするプレイヤー番号
 	static constexpr const char* ONI_STUNNED_KEY = "OniStunned"; // 共有の値: 鬼が操作できない残り秒数(0なら操作できる)

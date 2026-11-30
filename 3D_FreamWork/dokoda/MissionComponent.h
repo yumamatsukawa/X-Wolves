@@ -3,8 +3,6 @@
 #include "../Engine/Network/NetworkConfig.h"
 #include <string>
 
-class MissionManager;
-
 enum class MissionType { Emote, Click, Item };
 
 // ミッションの状態(この値だけをホストが全員に知らせる。経過秒や回数は知らせない)
@@ -15,7 +13,6 @@ class MissionComponent : public Component
 {
 private:
 	int missionID = 0;
-	MissionManager* missionManager = nullptr;   // クリアを知らせる相手(クライアントは nullptr)
 
 	MissionType type = MissionType::Click;
 	std::wstring name;         // ミッションの名前(画面の案内に出す)
@@ -24,7 +21,7 @@ private:
 	unsigned int itemID = 0;   // 必要アイテム
 	float duration = 0.0f;
 	int count = 1;
-	float radius = 1.0f;       // ミッションポイントの反応半径(座標はCSVからownerのtransformへ反映)
+	float radius = 1.0f;       // ミッションポイントの反応半径(座標は出現させる時に MissionManager がCSVから渡す)
 	bool loaded = false;       // CSVから読めたか(読めない時は何もしない)
 
 	// 進捗(ホストだけが使う)
@@ -42,7 +39,7 @@ private:
 	void UpdateColor();
 
 public:
-	MissionComponent(int id, MissionManager* manager = nullptr) : missionManager(manager) {
+	MissionComponent(int id){
 		SetMissionID(id);
 	}
 
