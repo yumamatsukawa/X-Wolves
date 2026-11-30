@@ -26,6 +26,9 @@ private:
 	//rotateの向きをライトに反映する
 	void ApplyDirection();
 
+	//鬼の視界妨害
+	void UpdateOniBlind(float dt);
+
 public:
 	void Init() override;
 	void Update(float dt) override;
@@ -35,10 +38,11 @@ public:
 	//鬼に光が当たった時
 	void HitOni();
 
+	
+
 	bool IsOniBlind() const
 	{
 		return oniBlind;
 	}
-
 };
 

@@ -146,24 +146,6 @@ void LightController::CheckOni()
 		if (dot < cosOuter)
 			continue;
 
-		//円錐の中にいる
-		//次に壁などに遮られていないかを確認
-		RaycastHit hit;
-
-		if (Physics::Raycast(
-			lightPos,
-			toOni,
-			range,
-			hit,
-			GetOwner()))
-		{
-			//最初に当たった物か鬼なら、光が届いている
-			if (hit.object == oni)
-			{
-				hitOni = true;
-				return;
-			}
-		}	
 	}
 }
 
