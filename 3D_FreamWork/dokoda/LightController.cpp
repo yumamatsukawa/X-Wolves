@@ -1,7 +1,11 @@
 ﻿#include"LightController.h"
 #include"../Engine/Core/Component.h"
 #include"../Engine/Render3D/LightComponent.h"
-#include"../Engine/Core/Input.h"
+#include"Match.h"
+#include"MatchInput.h"
+#include"../Engine/Core/GameObject.h"
+#include"../Engine/Core/Scene.h"
+#include"../Engine/Network/Network.h"
 #include "../Engine/Core/GameEngine.h"
 #include<algorithm>
 #include<cmath>
@@ -27,26 +31,53 @@ void LightController::ApplyDirection()
 
 void LightController::Update(float dt) 
 {
+	// 回すのはホスト(と1人で遊ぶ時)だけ。クライアントの向きはNetworkが書く
+	if (Match::IsAuthority()) Rotate(dt);
+
+	//ライトの向きに反映する
+	ApplyDirection();
+}
+
+void LightController::Rotate(float dt)
+{
 	Transform& transform = GetOwner()->transform;
+
+	// 近くの逃走者が押している向きを調べる(何人押していても速さは同じ)
+	bool left = false, right = false, up = false, down = false;
+	for (GameObject* runner : GetOwner()->GetScene()->FindObjectsWithTag("Player"))
+	{
+		auto* identity = runner->GetComponent<NetworkIdentityComponent>();
+		if (!identity || identity->GetOwnerPlayerIndex() < 0) continue;   // 操作する人がいない体
+
+		const float x = runner->transform.position.x - transform.position.x;
+		const float z = runner->transform.position.z - transform.position.z;
+		if (x * x + z * z > CONTROL_RADIUS * CONTROL_RADIUS) continue;
+
+		const NetworkInput& input = Network::GetInput(identity->GetOwnerPlayerIndex());
+		if (input.IsButtonDown(MatchInput::RUNNER_LIGHT_LEFT)) left = true;
+		if (input.IsButtonDown(MatchInput::RUNNER_LIGHT_RIGHT)) right = true;
+		if (input.IsButtonDown(MatchInput::RUNNER_LIGHT_UP)) up = true;
+		if (input.IsButtonDown(MatchInput::RUNNER_LIGHT_DOWN)) down = true;
+	}
 
 	float rotateAmount = rotateSpeed * dt;
 
 	//左右回転
-	if (Input::GetKeyPress(KEY_SHIFT) && Input::GetKeyPress(KEY_LEFT))
+	if (left)
 	{
 		transform.rotate.y -= rotateAmount;
 	}
-	if (Input::GetKeyPress(KEY_SHIFT) && Input::GetKeyPress(KEY_RIGHT))
+	if (right)
 	{
 		transform.rotate.y += rotateAmount;
 	}
 
 	//上下回転
-	if (Input::GetKeyPress(KEY_SHIFT) && Input::GetKeyPress(KEY_UP))
+	if (up)
 	{
 		transform.rotate.x -= rotateAmount;
 	}
-	if (Input::GetKeyPress(KEY_SHIFT) && Input::GetKeyPress(KEY_DOWN))
+	if (down)
 	{
 		transform.rotate.x += rotateAmount;
 	}
@@ -61,7 +92,4 @@ void LightController::Update(float dt)
 	{
 		transform.rotate.x = maxPitch;
 	}
-
-	//ライトの向きに反映する
-	ApplyDirection();
 }

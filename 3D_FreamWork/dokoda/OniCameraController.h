@@ -2,6 +2,7 @@
 #include "../Engine/Core/Component.h"
 #include <DirectXMath.h>
 
+// 鬼の位置から見る一人称視点カメラ(自分が操作する鬼にだけ付ける。向きは各自のPCですぐに動かす)
 class OniCameraController : public Component
 {
 private:
@@ -16,6 +17,11 @@ public:
     void Update(float dt) override;
     void Uninit() override;
 
+    // 左右・上下の向き(ラジアン)
+    float GetYaw() const { return yaw; }
+    float GetPitch() const { return pitch; }
     // 視線の向き
     XMFLOAT3 GetLookDirection() const;
+    // 左右・上下の向きから、視線の向きを作る
+    static XMFLOAT3 MakeLookDirection(float yaw, float pitch);
 };

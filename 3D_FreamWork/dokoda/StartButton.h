@@ -3,5 +3,5 @@
 class Scene;
 class GameObject;
 
-// タイトル画面のSTARTボタンを作る(押すとGameSceneへ)
+// タイトル画面のSTARTボタンを作る(押すとLobbySceneへ)
 GameObject* CreateStartButton(Scene& scene);

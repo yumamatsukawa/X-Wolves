@@ -2,7 +2,7 @@
 #include "../Engine/Core/Scene.h"
 #include "../Engine/Render3D/Light.h"
 
-// タイトル画面のシーン
+// ゲーム画面のシーン
 class GameScene : public Scene
 {
 private:

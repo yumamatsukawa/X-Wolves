@@ -1,9 +1,11 @@
 ﻿#include "OniController.h"
 #include "OniCameraController.h"
+#include "Match.h"
+#include "MatchInput.h"
 #include "../Engine/Core/GameObject.h"
-#include "../Engine/Core/Input.h"
 #include "../Engine/Core/MathUtil.h"
 #include "../Engine/Core/Time.h"
+#include "../Engine/Network/Network.h"
 #include "../Engine/Physics/Physics.h"
 #include "../Engine/Physics/RigidbodyComponent.h"
 #include <cmath>
@@ -12,6 +14,22 @@ namespace
 {
 	// すり抜ける当たり判定でも、GetLookTarget()の判定で返すタグ
 	constexpr const char* TRIGGER_TARGET_TAGS[] = { "Player", "NPC" };
+
+	// 操作できない残り秒数を全員に知らせる(切り上げ。値が変わった時だけ送られる)
+	void ShareStunSeconds(const Timer& stunTimer)
+	{
+		const int seconds = stunTimer.IsFinished() ? 0 : static_cast<int>(std::ceil(stunTimer.duration - stunTimer.elapsed));
+		Network::SetSharedValue(Match::ONI_STUNNED_KEY, seconds);
+	}
+}
+
+void OniController::Init()
+{
+	stunTimer.Complete();
+
+	// 前の対戦の「操作できない」状態が残らないようにする
+	auto* identity = GetOwner()->GetComponent<NetworkIdentityComponent>();
+	if (identity && identity->HasAuthority()) ShareStunSeconds(stunTimer);
 }
 
 void OniController::Update(float dt)
@@ -21,38 +39,58 @@ void OniController::Update(float dt)
 
 	GameObject* oni = GetOwner(); if (!oni) return;
 
-	auto* camera = oni->GetComponent<OniCameraController>(); if (!camera) return;
-	auto* rigidbody = oni->GetComponent<RigidbodyComponent>(); if (!rigidbody) return;
+	// ルールはホスト(とオフライン)だけ
+	auto* identity = oni->GetComponent<NetworkIdentityComponent>();
+	if (!identity || !identity->HasAuthority()) return;
+	auto* rigidbody = oni->GetComponent<RigidbodyComponent>();
+	if (!rigidbody || rigidbody->GetBodyType() != BodyType::Dynamic) return;
+
+	// そのプレイヤーの入力から、向きとホイールを回した量を取り出す
+	const NetworkInput& input = Network::GetInput(identity->GetOwnerPlayerIndex());
+	float wheel = 0.0f;
+	if (input.IsButtonDown(MatchInput::BUTTON_ACTIVE))
+	{
+		yaw = MatchInput::DecodeYaw(input.lookX);
+		pitch = MatchInput::DecodePitch(input.lookY);
+
+		const int count = MatchInput::GetWheelCount(input);
+		if (hasWheelCount) wheel = MatchInput::GetWheelDelta(wheelCount, count);
+		wheelCount = count;
+		hasWheelCount = true;
+	}
 
 	if (IsStunned())
 	{
 		// 5秒間操作不可
-		stunTimer -= dt;
+		stunTimer.Update(dt);
+		ShareStunSeconds(stunTimer);
 		zoomRemaining = {};
 		zoomVelocity = {};
 		rigidbody->SetVelocity({ 0.0f, 0.0f, 0.0f });
 		return;
 	}
-	else if (Input::GetKeyDown(MOUSE_LEFT))
+	else if (input.WasButtonPressed(MatchInput::BUTTON_CLICK))
 	{
 		const GameObject* target = GetLookTarget();
-		// 画面中央がNPCなら、操作できなくする
-		if (target && target->GetTag() == "NPC") stunTimer = STUN_DURATION;
+		// 画面中央がNPCなら、操作できなくする(本人の画面の視点も止まるように、共有の値で知らせる)
+		if (target && target->GetTag() == "NPC")
+		{
+			stunTimer.Reset();
+			ShareStunSeconds(stunTimer);
+		}
 		// =========== イベントバス発行を追加しないといけない ===============
 		if (target && target->GetTag() == "Player");
 	}
 
 	XMFLOAT3 vel{};
 
-	if (Input::GetKeyPress(KEY_W)) vel.z += 1.0f;
-	if (Input::GetKeyPress(KEY_S)) vel.z -= 1.0f;
-	if (Input::GetKeyPress(KEY_D)) vel.x += 1.0f;
-	if (Input::GetKeyPress(KEY_A)) vel.x -= 1.0f;
-	if (Input::GetKeyPress(KEY_E)) vel.y += 1.0f;
-	if (Input::GetKeyPress(KEY_Q)) vel.y -= 1.0f;
+	vel.z = input.moveY;
+	vel.x = input.moveX;
+	if (input.IsButtonDown(MatchInput::BUTTON_UP)) vel.y += 1.0f;
+	if (input.IsButtonDown(MatchInput::BUTTON_DOWN)) vel.y -= 1.0f;
 
 	// 視線の向きを水平にしたものを前にする
-	const XMFLOAT3 lookDir = camera->GetLookDirection();
+	const XMFLOAT3 lookDir = OniCameraController::MakeLookDirection(yaw, pitch);
 	const XMFLOAT3 forwardXZ = Math::Normalize(XMFLOAT3{ lookDir.x, 0.0f, lookDir.z });
 
 	XMFLOAT3 dir = {
@@ -72,7 +110,7 @@ void OniController::Update(float dt)
 	zoomRemaining.y = targetHeight - height;
 
 	// ホイールを奥に回すと視線の方向へ進み、手前に回すと下がる
-	XMFLOAT3 step = lookDir * (Input::GetMouseWheel() * ZOOM_STEP);
+	XMFLOAT3 step = lookDir * (wheel * ZOOM_STEP);
 
 	// 高さの上限・下限を超える時は、超えない所まで全体を縮める
 	const float nextHeight = targetHeight + step.y;
@@ -92,11 +130,10 @@ void OniController::Update(float dt)
 GameObject* OniController::GetLookTarget() const
 {
 	GameObject* oni = GetOwner(); if (!oni) return nullptr;
-	auto* camera = oni->GetComponent<OniCameraController>(); if (!camera) return nullptr;
 
 	// 視点の中心から飛ばす。鬼自身はRaycastの対象外にする
 	const XMFLOAT3 origin = oni->transform.position;
-	const XMFLOAT3 lookDir = camera->GetLookDirection();
+	const XMFLOAT3 lookDir = OniCameraController::MakeLookDirection(yaw, pitch);
 
 	// 最初にぶつかる普通の当たり判定(無ければ、届く距離の限界まで調べる) トリガーなし探索
 	RaycastHit nearest;
@@ -106,7 +143,7 @@ GameObject* OniController::GetLookTarget() const
 		nearest.distance = LOOK_RANGE;
 	}
 
-	// それより手前に対象のタグがあれば、いちばん近い物にする // トリガーあり探索
+	// それより手前に対象のタグがあれば、いちばん近い物にする トリガーあり探索
 	for (const char* tag : TRIGGER_TARGET_TAGS)
 	{
 		RaycastHit hit;

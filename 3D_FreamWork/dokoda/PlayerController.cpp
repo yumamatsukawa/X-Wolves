@@ -1,15 +1,15 @@
 ﻿#include "PlayerController.h"
-#include "PlayerCameraController.h"
+#include "MatchInput.h"
 #include "../Engine/Core/GameObject.h"
-#include "../Engine/Core/Input.h"
 #include "../Engine/Physics/RigidbodyComponent.h"
 #include "../Engine/Core/Time.h"
 #include "../Engine/Core/Scene.h"
 #include "../Engine/Core/MathUtil.h"
+#include "../Engine/Network/Network.h"
 #include <cmath>
 
 void PlayerController::Init()
-{ 
+{
 	ground = GetOwner()->GetScene()->FindObject("Ground");
 }
 
@@ -18,26 +18,25 @@ void PlayerController::Update(float dt)
 	// ポーズ中・シーン切り替え中は操作を受け付けない(dtが0なのでタイマーも進まない)
 	if (Time::IsPaused()) return;
 
+	// ルールはホスト(とオフライン)だけ。操作する人がいない体は動かさない
+	auto* identity = GetOwner()->GetComponent<NetworkIdentityComponent>();
+	if (!identity || !identity->HasAuthority() || identity->GetOwnerPlayerIndex() < 0) return;
+
 	// PlayerのRigitbodyを取得
-	RigidbodyComponent* rigidbody = GetOwner()->GetComponent<RigidbodyComponent>(); if (!rigidbody) return;
+	RigidbodyComponent* rigidbody = GetOwner()->GetComponent<RigidbodyComponent>();
+	if (!rigidbody || rigidbody->GetBodyType() != BodyType::Dynamic) return;
 
-	// 移動処理
+	// そのプレイヤーの入力(ホスト自身もクライアントも同じ読み方)
+	const NetworkInput& input = Network::GetInput(identity->GetOwnerPlayerIndex());
+
+	// 移動処理: カメラの水平の向きを基準にした前後左右
+	const float yaw = MatchInput::DecodeYaw(input.lookX);
+	const float side = input.moveX * speed;
+	const float front = input.moveY * speed;
+
 	DirectX::XMFLOAT3 velocity = { 0.f, 0.f, 0.f };
-
-	if (Input::GetKeyPress(KEY_W)) velocity.z += speed;
-	if (Input::GetKeyPress(KEY_S)) velocity.z -= speed;
-	if (Input::GetKeyPress(KEY_A)) velocity.x -= speed;
-	if (Input::GetKeyPress(KEY_D)) velocity.x += speed;
-
-	// カメラがある時は、前後左右をカメラの水平の向きに合わせる(無ければワールド軸のまま)
-	if (auto* camera = GetOwner()->GetComponent<PlayerCameraController>())
-	{
-		const float yaw = camera->GetYaw();
-		const float side = velocity.x;
-		const float front = velocity.z;
-		velocity.x = std::cos(yaw) * side + std::sin(yaw) * front;
-		velocity.z = -std::sin(yaw) * side + std::cos(yaw) * front;
-	}
+	velocity.x = std::cos(yaw) * side + std::sin(yaw) * front;
+	velocity.z = -std::sin(yaw) * side + std::cos(yaw) * front;
 
 	if (ground && dt > 0.0f)
 	{
