@@ -36,4 +36,6 @@ public:
 	void SetMissionID(int id) { missionID = id; }   // AddComponentの直後(Initより前)に呼ぶ
 	void Init() override;
 	void Update(float dt) override;
+
+	bool IsCleard() const { return cleared; }
 };

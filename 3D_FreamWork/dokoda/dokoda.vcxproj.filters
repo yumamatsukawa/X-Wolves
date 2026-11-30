@@ -77,6 +77,9 @@
     <ClCompile Include="Light.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
+    <ClCompile Include="GimmickBuilding.cpp">
+      <Filter>Objects</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Objects">
@@ -163,6 +166,9 @@
       <Filter>Objects</Filter>
     </ClInclude>
     <ClInclude Include="Light.h">
+      <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="GimmickBuilding.h">
       <Filter>Objects</Filter>
     </ClInclude>
   </ItemGroup>
