@@ -1,57 +1,67 @@
 #include "MissionManager.h"
 
+#include "MissionComponent.h"
+#include "MissionPoint.h"
+
 #include "../Engine/Core/EventBus.h"
+#include "../Engine/Core/GameObject.h"
+#include "../Engine/Core/Scene.h"
 
 namespace
 {
-	// MissionComponentからMissionManagerへのクリア通知
-	constexpr const char* MISSION_CLEAR_00 = "MissionClear-0";
-	constexpr const char* MISSION_CLEAR_01 = "MissionClear-1";
-	constexpr const char* MISSION_CLEAR_02 = "MissionClear-2";
-	constexpr const char* MISSION_CLEAR_03 = "MissionClear-3";
-	constexpr const char* MISSION_CLEAR_04 = "MissionClear-4";
-	constexpr const char* MISSION_CLEAR_05 = "MissionClear-5";
-	constexpr const char* MISSION_CLEAR_06 = "MissionClear-6";
-	constexpr const char* MISSION_CLEAR_07 = "MissionClear-7";
-	constexpr const char* MISSION_CLEAR_08 = "MissionClear-8";
-	constexpr const char* MISSION_CLEAR_09 = "MissionClear-9";
-
 	// MissionManagerからGameManagerへの通知名
-	constexpr const char* MISSION_ENOUGH_COMPLETED =
-		"MissionEnoughCompleted";
-
-	constexpr const char* MISSION_ALL_COMPLETED =
-		"MissionAllCompleted";
+	constexpr const char* MISSION_ENOUGH_COMPLETED = "MissionEnoughCompleted";
+	constexpr const char* MISSION_ALL_COMPLETED = "MissionAllCompleted";
 }
 
 void MissionManager::Init()
 {
 	Reset();
 
-	// EventBusへの登録
-	SubscribeMissionEvents();
+	// MissionPointを生成
+	CreateMissionPoints();
 }
 
 void MissionManager::Update(float dt)
 {
-	// MissionManagerはMissionの状態管理のみを担当するため、
-	// 現段階では毎フレームの更新処理は行わない
+	for (int missionID = 0; missionID < MISSION_COUNT ; missionID++)
+	{ 
+		// すでにクリア済みのMissionは確認しない
+		if (missions[missionID].isCompleted) continue;
+
+		// MissionPointが生成されているか
+		GameObject* missionPoint = missionPoints[missionID];
+		if (!missionPoint) continue;
+
+		// MissionPointからMissionComponentを取得
+		MissionComponent* missionComponent = missionPoint->GetComponent<MissionComponent>();
+		if (!missionComponent) continue;
+
+		// MissionComponentが未クリア (関数名を合わせる)
+		// if (!missionComponent->IsCleared()) continue;
+
+		// 配列番号を管理IDとしてクリア状態を更新
+		CompleteMission(missionID);
+	}
 }
 
 void MissionManager::Uninit()
 {
-
+	for (GameObject*& missionPoint : missionPoints)
+	{
+		missionPoint = nullptr;
+	}
 }
 
 void MissionManager::Reset()
 {
-	for (int i = 0; i < MISSION_COUNT; i++)
+	for (int missionID = 0; missionID < MISSION_COUNT; missionID++)
 	{
-		// 0～9を仮MissionIDとして使用する
-		missions[i].id = i;
+		// TypeIDは0~9の固定番号
+		missions[missionID].typeID = missionID;
 
-		// 全Missionを未クリア状態に戻す
-		missions[i].isCompleted = false;
+		// Manager上のクリア状態を初期化
+		missions[missionID].isCompleted = false;
 	}
 
 	// 達成通知の状態を初期化
@@ -59,79 +69,46 @@ void MissionManager::Reset()
 	allCompletionNotified = false;
 }
 
-void MissionManager::SubscribeMissionEvents()
+bool MissionManager::IsMissionCompleted(int missionID) const
 {
-	EventBus::Get().Subscribe(MISSION_CLEAR_00, [this]()
-		{
-			CompleteMission(0);
-		});
+	// 管理IDの範囲外
+	if (missionID < 0 || missionID >= MISSION_COUNT)
+	{
+		return false;
+	}
 
-	EventBus::Get().Subscribe(MISSION_CLEAR_01, [this]()
-		{
-			CompleteMission(1);
-		});
-
-	EventBus::Get().Subscribe(MISSION_CLEAR_02, [this]()
-		{
-			CompleteMission(2);
-		});
-
-	EventBus::Get().Subscribe(MISSION_CLEAR_03, [this]()
-		{
-			CompleteMission(3);
-		});
-
-	EventBus::Get().Subscribe(MISSION_CLEAR_04, [this]()
-		{
-			CompleteMission(4);
-		});
-
-	EventBus::Get().Subscribe(MISSION_CLEAR_05, [this]()
-		{
-			CompleteMission(5);
-		});
-
-	EventBus::Get().Subscribe(MISSION_CLEAR_06, [this]()
-		{
-			CompleteMission(6);
-		});
-
-	EventBus::Get().Subscribe(MISSION_CLEAR_07, [this]()
-		{
-			CompleteMission(7);
-		});
-
-	EventBus::Get().Subscribe(MISSION_CLEAR_08, [this]()
-		{
-			CompleteMission(8);
-		});
-
-	EventBus::Get().Subscribe(MISSION_CLEAR_09, [this]()
-		{
-			CompleteMission(9);
-		});
+	return missions[missionID].isCompleted;
 }
 
-bool MissionManager::CompleteMission(MissionID missionID)
+void MissionManager::CreateMissionPoints()
 {
-	// Mission IDから配列上の位置を取得
-	const int missionIndex =
-		FindMissionIndex(missionID);
+	// ManagerObjectからSceneを取得
+	GameObject* owner = GetOwner();
+	if (!owner) return;
+	Scene* scene = owner->GetScene();
+	if (!scene) return;
 
-	// 管理していないMission ID
-	if (missionIndex < 0)
+	for (int missionID = 0;missionID < MISSION_COUNT;missionID++)
 	{
-		return false;
+		// 現在はTypeID 0~9の固定
+		const int typeID = missions[missionID].typeID;
+
+		// missionPointの生成
+		missionPoints[missionID] = CreateMissionPoint(*scene, typeID);
 	}
+}
+
+bool MissionManager::CompleteMission(int missionID)
+{
+	// 管理IDの範囲外
+	if (missionID < 0 || missionID >= MISSION_COUNT) return;
 
 	// すでにクリア済み
-	if (missions[missionIndex].isCompleted)
-	{
-		return false;
-	}
+	if (missions[missionID].isCompleted) return;
 
 	// Missionをクリア状態に変更
-	missions[missionIndex].isCompleted = true;
+	missions[missionID].isCompleted = true;
+
 
 	// 7個・10個達成を確認
 	CheckCompletionEvents();
@@ -139,22 +116,9 @@ bool MissionManager::CompleteMission(MissionID missionID)
 	return true;
 }
 
-int MissionManager::FindMissionIndex(MissionID missionID) const
-{
-	for (int i = 0; i < MISSION_COUNT; i++)
-	{
-		if (missions[i].id == missionID)
-		{
-			return i;
-		}
-	}
-
-	// Mission IDが見つからなかった
-	return -1;
-}
-
 int MissionManager::GetCompletedMissionCount() const
 {
+	// クリアしたmission数
 	int completedCount = 0;
 
 	for (const MissionState& mission : missions)
@@ -170,41 +134,22 @@ int MissionManager::GetCompletedMissionCount() const
 
 void MissionManager::CheckCompletionEvents()
 {
-	const int completedCount =
-		GetCompletedMissionCount();
+	// クリア数
+	const int completedCount = GetCompletedMissionCount();
 
-	// Missionを7個達成した最初の1回だけ通知
-	if (!enoughCompletionNotified
-		&& completedCount >= CLEAR_COUNT)
+	// Missionを7個以上達成した最初の1回だけ通知
+	if (!enoughCompletionNotified && completedCount >= CLEAR_COUNT)
 	{
 		enoughCompletionNotified = true;
 
-		EventBus::Get().Publish(
-			MISSION_ENOUGH_COMPLETED);
+		EventBus::Get().Publish(MISSION_ENOUGH_COMPLETED);
 	}
 
 	// Missionを10個達成した最初の1回だけ通知
-	if (!allCompletionNotified
-		&& completedCount >= MISSION_COUNT)
+	if (!allCompletionNotified && completedCount >= MISSION_COUNT)
 	{
 		allCompletionNotified = true;
 
-		EventBus::Get().Publish(
-			MISSION_ALL_COMPLETED);
+		EventBus::Get().Publish(MISSION_ALL_COMPLETED);
 	}
-}
-
-bool MissionManager::IsMissionCompleted(int missionID) const
-{
-	// Mission IDから配列上の位置を取得
-	const int missionIndex = FindMissionIndex(missionID);
-
-	// 存在しないMission ID
-	if (missionIndex < 0)
-	{
-		return false;
-	}
-
-	// Missionのクリア状態を返す
-	return missions[missionIndex].isCompleted;
 }
