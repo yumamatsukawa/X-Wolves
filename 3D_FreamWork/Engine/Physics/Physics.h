@@ -88,6 +88,11 @@ namespace Physics {
     bool Raycast(DirectX::XMFLOAT3 origin, DirectX::XMFLOAT3 direction, float maxDistance,
         RaycastHit& hit, const std::string& tag = "", QueryTriggers triggers = QueryTriggers::Ignore);
 
+    // 上のRaycastの、ignoreのオブジェクト(1つだけ)には当たらない版。そのオブジェクトの全ての形が対象外
+    bool Raycast(DirectX::XMFLOAT3 origin, DirectX::XMFLOAT3 direction, float maxDistance,
+        RaycastHit& hit, const GameObject* ignore, const std::string& tag = "",
+        QueryTriggers triggers = QueryTriggers::Ignore);
+
     // 中心center・半径radiusの球に入っている物を全部探す(2Dでは円として使う)
     std::vector<GameObject*> OverlapSphere(DirectX::XMFLOAT3 center, float radius,
         const std::string& tag = "", QueryTriggers triggers = QueryTriggers::Ignore);

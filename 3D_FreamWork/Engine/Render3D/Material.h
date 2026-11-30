@@ -14,7 +14,7 @@ struct Material {
     XMFLOAT4     color{ 1.f, 1.f, 1.f, 1.f };   // 色(aが透明度。1=不透明)
     std::wstring texture;                        // 画像のパス(空なら白)。MeshRenderer / ModelRenderer が Resources で読む
     bool         lit = true;                     // false=光の影響を受けない(スカイボックス)
-    bool         depthWrite = true;              // false=自分より後ろの物を隠さない(半透明・スカイボックス)
+    bool         depthWrite = true;              // false=自分より後ろの物を隠さない(スカイボックス。半透明は、下の IsTransparent で自動で書かない)
 
     // ── 光沢(ハイライト) ──
     XMFLOAT3 specularColor{ 1.f, 1.f, 1.f };     // 光沢の色
@@ -38,6 +38,12 @@ struct Material {
     XMFLOAT4 outlineColor{ 1.f, 1.f, 0.f, 1.f }; // 枠線の色(aは濃さ。1=不透明)
     float    outlineWidth = 0.f;                 // 枠線の太さ(画面のピクセル。遠くても近くても同じ太さ)。0=枠線なし(既定)
     bool     outlineSeeThrough = false;          // true=手前に壁などがあって隠れていても、枠線を描く(壁越しに見える。既定はfalse)
+
+    // ── 半透明 ──
+    bool     transparent = false;                // true=半透明として描く(color.a が1でも、画像に透明な部分がある時に使う)
+
+    // 半透明か(color.a が1未満か、transparent = true)。半透明の物は、不透明な物の後に遠い順で描き、深度は比べるだけで書かない
+    bool IsTransparent() const { return transparent || color.w < 1.f; }
 };
 
 // シェーダー(Shader3DCommon.hlsli の MaterialBuffer, b2)に送る形。16バイトずつ区切って並べる

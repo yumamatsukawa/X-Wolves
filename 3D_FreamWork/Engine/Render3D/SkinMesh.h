@@ -42,7 +42,7 @@ private:
     static ID3D11SamplerState* sampler;
     static ID3D11BlendState* blendState;
     static ID3D11DepthStencilState* depthStencilState;
-    static ID3D11DepthStencilState* depthStencilStateNoWrite;   // material.depthWrite = false の時: テストはするが書き込みしない
+    static ID3D11DepthStencilState* depthStencilStateNoWrite;   // material.depthWrite = false か半透明の時: テストはするが書き込みしない
     static ID3D11DepthStencilState* outlineMarkState;   // 枠線用: 本物の見えている画素のステンシルを書き換える(深度は書かない)
     static ID3D11DepthStencilState* outlineMarkAllState;          // 枠線(壁越し): 深度テストなしで、シルエット全体のステンシルを書き換える
     static ID3D11DepthStencilState* outlineRingSeeThroughState;   // 枠線(壁越し): 深度テストなしで、シルエットの外側だけに描く
@@ -66,7 +66,7 @@ public:
 
     // boneMatrices: スキン行列(逆バインド行列 × 骨のモデル空間の行列)。boneCountは maxBones まで
     // world: モデル空間 → ワールド空間の行列(オーナーのワールド行列)
-    // material: 色・光沢・自発光・光を使うか・深度を書くか(material.texture のパスはここでは使わない。画像は SetTexture で渡す)
+    // material: 色・光沢・自発光・光を使うか・深度を書くか(半透明の時は深度を書かない。material.texture のパスはここでは使わない。画像は SetTexture で渡す)
     void Draw(const XMMATRIX& world, const XMMATRIX* boneMatrices, int boneCount,
         const Camera& camera, const Material& material, const Light& light);
 

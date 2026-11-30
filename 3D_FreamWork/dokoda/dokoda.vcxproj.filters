@@ -20,16 +20,22 @@
     <ClCompile Include="Map.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="OniController.cpp">
+    <ClCompile Include="Oni.cpp">
       <Filter>Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="OniCameraController.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="OniController.cpp">
+      <Filter>Components</Filter>
     </ClCompile>
     <ClCompile Include="Player.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="PlayerController.cpp">
+    <ClCompile Include="PlayerCameraController.cpp">
       <Filter>Components</Filter>
     </ClCompile>
-    <ClCompile Include="cameracontroller.cpp">
+    <ClCompile Include="PlayerController.cpp">
       <Filter>Components</Filter>
     </ClCompile>
     <ClCompile Include="MissionComponent.cpp">
@@ -47,11 +53,26 @@
     <ClCompile Include="UniqueNpc.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
+    <ClCompile Include="NpcSpawner.cpp">
+      <Filter>Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="EventManager.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="MissionManager.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="ManagerObject.cpp">
+      <Filter>Objects</Filter>
+    </ClCompile>
     <ClCompile Include="LightController.cpp">
       <Filter>Components</Filter>
     </ClCompile>
     <ClCompile Include="GimmickController.cpp">
       <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="Navigation.cpp">
+      <Filter>Objects</Filter>
     </ClCompile>
     <ClCompile Include="Light.cpp">
       <Filter>Objects</Filter>
@@ -90,16 +111,22 @@
     <ClInclude Include="Map.h">
       <Filter>Objects</Filter>
     </ClInclude>
-    <ClInclude Include="OniController.h">
+    <ClInclude Include="Oni.h">
       <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="OniCameraController.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="OniController.h">
+      <Filter>Components</Filter>
     </ClInclude>
     <ClInclude Include="Player.h">
       <Filter>Objects</Filter>
     </ClInclude>
-    <ClInclude Include="PlayerController.h">
+    <ClInclude Include="PlayerCameraController.h">
       <Filter>Components</Filter>
     </ClInclude>
-    <ClInclude Include="cameracontroller.h">
+    <ClInclude Include="PlayerController.h">
       <Filter>Components</Filter>
     </ClInclude>
     <ClInclude Include="MissionComponent.h">
@@ -111,10 +138,22 @@
     <ClInclude Include="GameManager.h">
       <Filter>Components</Filter>
     </ClInclude>
+    <ClInclude Include="EventManager.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="MissionManager.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="ManagerObject.h">
+      <Filter>Objects</Filter>
+    </ClInclude>
     <ClInclude Include="NpcController.h">
       <Filter>Components</Filter>
     </ClInclude>
     <ClInclude Include="UniqueNpc.h">
+      <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="NpcSpawner.h">
       <Filter>Objects</Filter>
     </ClInclude>
     <ClInclude Include="LightController.h">
@@ -122,6 +161,9 @@
     </ClInclude>
     <ClInclude Include="GimmickController.h">
       <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="Navigation.h">
+      <Filter>Objects</Filter>
     </ClInclude>
     <ClInclude Include="Light.h">
       <Filter>Objects</Filter>

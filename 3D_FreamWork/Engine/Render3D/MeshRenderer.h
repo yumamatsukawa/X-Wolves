@@ -15,11 +15,12 @@
 // GameObjectに「3Dメッシュを描画する見た目」を持たせるComponent。
 // SpriteRendererの3D版。Cameraを使ってWorld/View/Projectionで描画する。
 // 見た目(色・画像・光沢・自発光・半透明など)は Material にまとめて持つ。
-// SetColor / SetTexture / SetUnlit / SetDepthWrite は、Material の項目を書き換える短い書き方。
+// SetColor / SetTexture / SetUnlit / SetDepthWrite / SetTransparent は、Material の項目を書き換える短い書き方。
+// 半透明: 色のaが1未満か SetTransparent(true) の物は、不透明な物の後に遠い順で描き、深度は書かない(後ろの物が透けて見える)。
 // 影: material.castShadow = true にすると、Shadow が有効な時に影を落とす(Shadow に自分を登録しておき、影のパスで深度だけ描く)。
 // 影を受けるかは material.receiveShadow。
 // 縁の光 / 枠線: SetRimLight / SetOutline(material の rim* / outline* を書き換える短い書き方)。どちらも既定はオフ。
-// 枠線は、本物を描いた直後に Mesh::DrawOutline で描く(material.depthWrite = false の物には描かない)。影は落とさず・受けない
+// 枠線は、本物を描いた直後に Mesh::DrawOutline で描く(material.depthWrite = false の物には描かない。半透明でも depthWrite が true なら描く)。影は落とさず・受けない
 // 距離で省く(LOD): GetLod().drawDistance / shadowDistance / outlineDistance を決めると、カメラから遠い物を描かない/影を落とさない/枠線を描かない(既定は0=いつも)。
 // 距離は「カメラから物の球の表面まで」(Lod.h)。数は RenderStats / Visibility::GetCulledCount で確認する
 class MeshRenderer : public Component, public Shadow::Caster {
@@ -31,6 +32,25 @@ private:
     bool frustumCulling = false;     // trueなら、画面の外にある時は描かない
     float boundingRadius = 0.f;      // 画面判定用: 原点から一番遠い頂点までの距離(拡大する前)
     LodSettings lod;                 // 距離で省く設定(既定はすべて使わない)
+    bool ignoreScale = false;        // trueなら、transform.scale(親の分も含む)を掛けずに描く
+
+    // 描画と判定に使うワールド行列
+    XMMATRIX GetDrawMatrix() {
+        const Transform& transform = GetOwner()->transform;
+        XMMATRIX world = transform.GetWorldMatrix();
+        if (!ignoreScale) return world;
+
+        // 自分から親へ回転だけを重ねて、位置は本来の行列のもの(親のscaleで離れた場所)を使う
+        XMMATRIX unscaled = XMMatrixIdentity();
+        for (const Transform* t = &transform; t != nullptr; t = t->GetParent()) {
+            unscaled *= XMMatrixRotationRollPitchYaw(
+                XMConvertToRadians(t->rotate.x),
+                XMConvertToRadians(t->rotate.y),
+                XMConvertToRadians(t->rotate.z));
+        }
+        unscaled.r[3] = world.r[3];
+        return unscaled;
+    }
 
     // material.texture が変わっていたら、画像を借り直す(新しい画像を先に借りてから、前の画像を返す。同じ画像は読み直さない)
     void SyncTexture() {
@@ -103,11 +123,20 @@ public:
     // スカイボックス用: GetOwner()->SetDrawPriority()で必ず最初に描画させた上でこれをfalseにする
     void SetDepthWrite(bool value) { material.depthWrite = value; }
 
+    // 画像(png)に透明な部分がある時は true にする(自動では分からないため)。色のaが1未満の物は、呼ばなくても半透明になる
+    void SetTransparent(bool value) { material.transparent = value; }
+    bool IsTransparent() const override { return material.IsTransparent(); }
+
     // trueにすると、カメラに映らない(画面の外の)時は描かなくなる(既定はfalse)。
     // 物理(当たり判定)は止まらない。SetDepthWrite(false)(スカイボックスなど画面全体を覆う物)の時は、trueでも判定しない。
     // 大きさは「頂点の一番遠い点」から求める。物が画面の端で消えて見えたら、falseに戻す(Visibility::GetCulledCountで確認)
     void SetFrustumCulling(bool enabled) { frustumCulling = enabled; }
     bool IsFrustumCulling() const { return frustumCulling; }
+
+    // trueにすると、transform.scale(親の分も含む)で引き伸ばさずに描く(既定はfalse)。位置と回転は反映する。
+    // Mesh::CreateCapsule のように実際の大きさで作った形を、当たり判定と合わせる時に使う
+    void SetIgnoreScale(bool value) { ignoreScale = value; }
+    bool IsIgnoreScale() const { return ignoreScale; }
 
     // 距離で省く設定(drawDistance / shadowDistance / outlineDistance。0=使わない)。まとめて渡す
     // 例: meshRenderer->SetLod({ 6000.f, 2500.f, 1500.f });
@@ -124,24 +153,28 @@ public:
     // 影のパス: 深度だけを描く(Shadow::Render が、アクティブで有効な時だけ呼ぶ)
     void DrawShadow(const Shadow::LightView& light) override {
         if (!material.castShadow) return;
+        const XMMATRIX world = GetDrawMatrix();
         // 遠い物は影を落とさない
-        if (lod.shadowDistance > 0.f && Lod::IsBeyond(GetOwner()->transform.GetWorldMatrix(), boundingRadius, lod.shadowDistance)) {
+        if (lod.shadowDistance > 0.f && Lod::IsBeyond(world, boundingRadius, lod.shadowDistance)) {
             RenderStats::AddLodCulled();
             return;
         }
-        mesh->DrawDepth(GetOwner()->transform.GetWorldMatrix(), light.view, light.proj);
+        mesh->DrawDepth(world, light.view, light.proj);
     }
 
     void Draw() override {
+        // 本体・枠線・画面外/距離の判定で同じ行列を使う
+        const XMMATRIX world = GetDrawMatrix();
+
         // 遠い物は描かない(枠線も描かない)
-        if (lod.drawDistance > 0.f && Lod::IsBeyond(GetOwner()->transform.GetWorldMatrix(), boundingRadius, lod.drawDistance)) {
+        if (lod.drawDistance > 0.f && Lod::IsBeyond(world, boundingRadius, lod.drawDistance)) {
             RenderStats::AddLodCulled();
             return;
         }
 
         // 画面の外なら描かない(スカイボックスのように深度を書かない物は、画面全体を覆うので判定しない)
         if (frustumCulling && material.depthWrite &&
-            !Visibility::IsTransformedSphereInView3D(GetOwner()->transform.GetWorldMatrix(), boundingRadius)) {
+            !Visibility::IsTransformedSphereInView3D(world, boundingRadius)) {
             Visibility::CountCulled();
             return;
         }
@@ -149,19 +182,18 @@ public:
         // material.texture が手で書き換えられていたら、ここで画像を借り直す
         SyncTexture();
 
-        // Transform::GetWorldMatrix()が親子階層を内部で処理してくれるので、
-        // ここではローカルのtransformをそのまま渡せばよい。
+        // 親子階層は GetDrawMatrix(中の Transform::GetWorldMatrix)で処理済み。
         // カメラは2D(GetCamera)とは別の3D専用カメラ(GetCamera3D)を使う。
         // 光を使うかどうか(unlit)は、material.lit がシェーダーに伝える
-        mesh->Draw(GetOwner()->transform, Image::GetCamera3D(), material, Image::GetLight());
+        mesh->Draw(world, Image::GetCamera3D(), material, Image::GetLight());
 
-        // 枠線: 本物を描いた直後に描く(本物を深度に書かない物=スカイボックス・半透明の板には付けない)。遠い物には付けない
+        // 枠線: 本物を描いた直後に描く(material.depthWrite = false の物には付けない)。遠い物には付けない
         if (material.outlineWidth > 0.f && material.depthWrite) {
-            if (lod.outlineDistance > 0.f && Lod::IsBeyond(GetOwner()->transform.GetWorldMatrix(), boundingRadius, lod.outlineDistance)) {
+            if (lod.outlineDistance > 0.f && Lod::IsBeyond(world, boundingRadius, lod.outlineDistance)) {
                 RenderStats::AddLodCulled();
                 return;
             }
-            mesh->DrawOutline(GetOwner()->transform.GetWorldMatrix(), Image::GetCamera3D(), material.outlineColor, material.outlineWidth, material.outlineSeeThrough);
+            mesh->DrawOutline(world, Image::GetCamera3D(), material.outlineColor, material.outlineWidth, material.outlineSeeThrough);
         }
     }
 

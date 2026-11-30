@@ -17,7 +17,7 @@ private:
     bool isActive = true;
     bool isDestroyed = false;  // trueになったら、Sceneが次のUpdateで実際に破棄する
     Scene* scene = nullptr;    // 自分がどのSceneに属しているか(Scene::CreateObjectが設定する)
-    int drawPriority = 0;      // Scene::Draw()の描画順。小さいほど先に描画される(既定0)。
+    int drawPriority = 0;      // Scene::Draw()の描画順。小さいほど先に描画される(既定0)。同じ値の中は、不透明→半透明(遠い順)。
                                 // スカイボックスのように「必ず一番最初に描画したい」時に使う。
                                 // UIモードのスプライトは、これが最優先の並びで(同じなら作った順)、Worldの物より後に必ず最前面で描かれる
 
@@ -45,6 +45,18 @@ public:
         if (!isActive) return;
         for (auto& c : components)
             if (c->IsEnabled()) c->Draw();
+    }
+
+    // Scene::Draw用: 不透明な部品だけを描く。後で描く部品は描かずに、半透明(IsTransparent)は transparents へ、
+    // 半透明より後に描く物(IsDrawnAfterTransparent)は afterTransparents へ足す
+    void DrawOpaque(std::vector<Component*>& transparents, std::vector<Component*>& afterTransparents) {
+        if (!isActive) return;
+        for (auto& c : components) {
+            if (!c->IsEnabled()) continue;
+            if (c->IsTransparent()) transparents.push_back(c.get());
+            else if (c->IsDrawnAfterTransparent()) afterTransparents.push_back(c.get());
+            else c->Draw();
+        }
     }
 
     void Uninit() {
@@ -110,7 +122,7 @@ public:
     Scene* GetScene() const { return scene; }
     void SetScene(Scene* s) { scene = s; }
 
-    // Scene::Draw()での描画順。小さいほど先に描画される(UIモードのスプライトの扱いは、上の drawPriority のコメント)。
+    // Scene::Draw()での描画順。小さいほど先に描画される(最優先。半透明の遠い順は、同じ値の中だけ。UIモードのスプライトの扱いは、上の drawPriority のコメント)。
     // 例: スカイボックスは深度を書き込まずに必ず最初に描画したいので、非常に小さい値にする
     int GetDrawPriority() const { return drawPriority; }
     void SetDrawPriority(int priority) { drawPriority = priority; }
