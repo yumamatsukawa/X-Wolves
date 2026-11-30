@@ -144,6 +144,7 @@
     <ClCompile Include="NpcController.cpp" />
     <ClCompile Include="NpcSpawner.cpp" />
     <ClCompile Include="Oni.cpp" />
+    <ClCompile Include="OniBlindController.cpp" />
     <ClCompile Include="OniCameraController.cpp" />
     <ClCompile Include="OniController.cpp" />
     <ClCompile Include="Player.cpp" />
@@ -183,6 +184,7 @@
     <ClInclude Include="NpcSpawner.h" />
     <ClInclude Include="MissionManager.h" />
     <ClInclude Include="Oni.h" />
+    <ClInclude Include="OniBlindController.h" />
     <ClInclude Include="OniCameraController.h" />
     <ClInclude Include="OniController.h" />
     <ClInclude Include="Player.h" />

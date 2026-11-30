@@ -23,9 +23,9 @@ private:
 	bool hitOni = false;
 	//目くらまし状態
 	bool oniBlind = false;
-	//目くらまし時間
-	float blindTimer = 0.0f;
 	//目くらまし経過時間
+	float blindTimer = 0.0f;
+	//目くらまし持続時間
 	float blindDuration = 3.0f;
 
 	//rotateの向きをライトに反映する
@@ -33,17 +33,23 @@ private:
 	//近くの逃走者の入力を調べて、rotateを回す
 	void Rotate(float dt);
 
+	//鬼の視界妨害
+	void UpdateOniBlind(float dt);
+
 public:
 	void Init() override;
 	void Update(float dt) override;
 
+	//鬼を見つける
+	void CheckOni();
 	//鬼に光が当たった時
 	void HitOni();
 
-	bool IsoniBlind() const
+	
+
+	bool IsOniBlind() const
 	{
 		return oniBlind;
 	}
-
 };
 
