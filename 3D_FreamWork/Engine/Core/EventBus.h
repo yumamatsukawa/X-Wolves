@@ -102,6 +102,9 @@ public:
     // 登録を全部消す(シーン切り替え時などに呼ぶ)
     void Clear() {
         listeners.clear();
+        intListeners.clear();
+        floatListeners.clear();
+        stringListeners.clear();
         objectListeners.clear();
     }
 
