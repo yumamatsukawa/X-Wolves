@@ -129,6 +129,7 @@
     <ClCompile Include="EventManager.cpp" />
     <ClCompile Include="GameManager.cpp" />
     <ClCompile Include="GameScene.cpp" />
+    <ClCompile Include="GimmickBuilding.cpp" />
     <ClCompile Include="GimmickController.cpp" />
     <ClCompile Include="Light.cpp" />
     <ClCompile Include="LightController.cpp" />
@@ -157,6 +158,7 @@
     <ClInclude Include="EventManager.h" />
     <ClInclude Include="GameManager.h" />
     <ClInclude Include="GameScene.h" />
+    <ClInclude Include="GimmickBuilding.h" />
     <ClInclude Include="ManagerObject.h" />
     <ClInclude Include="GimmickController.h" />
     <ClInclude Include="Light.h" />
