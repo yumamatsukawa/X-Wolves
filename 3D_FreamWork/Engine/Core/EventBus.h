@@ -29,6 +29,9 @@ class GameObject;
 class EventBus {
 public:
     using Callback = std::function<void()>;
+    using IntCallback = std::function<void(int)>;
+    using FloatCallback = std::function<void(float)>;
+    using StringCallback = std::function<void(std::string)>;
     using ObjectCallback = std::function<void(GameObject*)>;
 
     static EventBus& Get() {
@@ -46,6 +49,42 @@ public:
         if (it == listeners.end()) return;
         std::vector<Callback> callbacks = it->second;  // Publish中のSubscribeに備えてコピー
         for (auto& cb : callbacks) cb();
+    }
+
+    // ─── intを1つ渡すイベント ─────────────────────
+    void Subscribe(const std::string& eventName, IntCallback callback) {
+        intListeners[eventName].push_back(std::move(callback));
+    }
+
+    void Publish(const std::string& eventName, int value) {
+        auto it = intListeners.find(eventName);
+        if (it == intListeners.end()) return;
+        std::vector<IntCallback> callbacks = it->second;  // Publish中のSubscribeに備えてコピー
+        for (auto& cb : callbacks) cb(value);
+    }
+
+    // ─── floatを1つ渡すイベント ─────────────────────
+    void Subscribe(const std::string& eventName, FloatCallback callback) {
+        floatListeners[eventName].push_back(std::move(callback));
+    }
+
+    void Publish(const std::string& eventName, float value) {
+        auto it = floatListeners.find(eventName);
+        if (it == floatListeners.end()) return;
+        std::vector<FloatCallback> callbacks = it->second;  // Publish中のSubscribeに備えてコピー
+        for (auto& cb : callbacks) cb(value);
+    }
+
+    // ─── floatを1つ渡すイベント ─────────────────────
+    void Subscribe(const std::string& eventName, StringCallback callback) {
+        stringListeners[eventName].push_back(std::move(callback));
+    }
+
+    void Publish(const std::string& eventName, std::string value) {
+        auto it = stringListeners.find(eventName);
+        if (it == stringListeners.end()) return;
+        std::vector<StringCallback> callbacks = it->second;  // Publish中のSubscribeに備えてコピー
+        for (auto& cb : callbacks) cb(value);
     }
 
     // ─── GameObjectを1つ渡すイベント ───────────
@@ -71,5 +110,8 @@ public:
 private:
     EventBus() = default;
     std::unordered_map<std::string, std::vector<Callback>> listeners;
+    std::unordered_map<std::string, std::vector<IntCallback>> intListeners;
+    std::unordered_map<std::string, std::vector<FloatCallback>> floatListeners;
+    std::unordered_map<std::string, std::vector<StringCallback>> stringListeners;
     std::unordered_map<std::string, std::vector<ObjectCallback>> objectListeners;
 };
