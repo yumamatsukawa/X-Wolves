@@ -65,6 +65,7 @@ public:
     void Init() override;
     void Update(float dt) override;
     void Draw() override;
+    bool IsDrawnAfterTransparent() const override { return plane == MovePlane::XY; }   // 2Dの線は、半透明の画像より後に描く
     void Uninit() override;
     void OnActiveChanged(bool active) override;
 };

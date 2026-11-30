@@ -43,6 +43,7 @@ struct ParticleSettings {
 //   Shader.hlsl が「アルファ0.5未満は描かない」ため、アルファで柔らかくできない)。Assets/particle.png がその例
 // - 描画順は、このオブジェクトの drawPriority に従う(CreateEffect は手前に描かれるよう大きい値にする)。
 //   2D(use3D=false)の粒はUIモードのスプライトと同じ扱いで、必ず最前面(drawPriority → 作った順)。3Dの粒は3Dモード(SpriteMode::World3D)で、深度で隠れる。2Dの粒を2Dモードにする設定は、今は無い
+// - 3Dの粒は半透明として、同じ drawPriority の不透明な物の後に、ほかの半透明の物と遠い順で描く(遠さはオーナーの位置。粒どうしは並べ替えない)
 class ParticleRenderer : public Component {
 public:
     static constexpr int maxParticles = 2000;   // 1つのParticleRendererが持てる粒の最大数
@@ -80,4 +81,5 @@ public:
     void Update(float dt) override;
     void Draw() override;
     void Uninit() override;
+    bool IsTransparent() const override { return settings.use3D; }   // 2DはUIモード(UIキュー)なので含めない
 };

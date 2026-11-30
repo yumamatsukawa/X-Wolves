@@ -230,14 +230,16 @@ namespace {
     // Raycast / Overlap で、探す物を選ぶフィルター
     class QueryFilter : public PxQueryFilterCallback {
     public:
-        QueryFilter(const std::string& tag, QueryTriggers triggers, PxQueryHitType::Enum hitType)
-            : tag(tag), triggers(triggers), hitType(hitType) {
+        QueryFilter(const std::string& tag, QueryTriggers triggers, PxQueryHitType::Enum hitType,
+            const GameObject* ignore = nullptr)
+            : tag(tag), triggers(triggers), hitType(hitType), ignore(ignore) {
         }
 
         PxQueryHitType::Enum preFilter(const PxFilterData&, const PxShape* shape,
             const PxRigidActor* actor, PxHitFlags&) override {
             GameObject* obj = GetGameObject(actor);
             if (!obj) return PxQueryHitType::eNONE;
+            if (obj == ignore) return PxQueryHitType::eNONE;
             // ★ SetActive(false)したアクターがシーンから外れるのは次のPhysics::Update()なので、
             //   それまでの間も見つからないように、GameObjectの状態で確かめる
             if (!obj->GetIsActive() || obj->GetIsDestroyed()) return PxQueryHitType::eNONE;
@@ -257,6 +259,7 @@ namespace {
         const std::string& tag;          // 探すタグ(""なら全部)
         QueryTriggers triggers;          // トリガーも探すか
         PxQueryHitType::Enum hitType;    // 見つけた物の扱い(Raycast=eBLOCK(一番近い物だけ)、Overlap=eTOUCH(全部))
+        const GameObject* ignore;        // 対象外にするオブジェクト(nullptrなら無し。Raycastだけが指定する)
     };
 
     // Overlapで見つかった物を、すべてvectorに集める(バッファがいっぱいになる度にprocessTouchesが呼ばれる)
@@ -450,28 +453,41 @@ namespace Physics {
     }
 
     // ─── 問い合わせ ─────────────────────────────
+    namespace {
+        // 2つのRaycastの共通部分(ignoreはnullptrなら無し)
+        bool RaycastClosest(XMFLOAT3 origin, XMFLOAT3 direction, float maxDistance,
+            RaycastHit& hit, const std::string& tag, QueryTriggers triggers, const GameObject* ignore) {
+            hit = RaycastHit();
+            if (!gScene || maxDistance <= 0.f) return false;
+            XMFLOAT3 dir = Math::Normalize(direction);
+            if (Math::Length(dir) < 0.5f) return false;   // 長さ0の向き(Normalizeが0ベクトルを返した)
+
+            // 条件に合う物だけを「行く手をふさぐ物(eBLOCK)」にして、一番近い1つを探す
+            QueryFilter filter(tag, triggers, PxQueryHitType::eBLOCK, ignore);
+            PxQueryFilterData filterData;
+            filterData.flags = PxQueryFlag::eSTATIC | PxQueryFlag::eDYNAMIC | PxQueryFlag::ePREFILTER | PxQueryFlag::ePOSTFILTER;
+            PxRaycastBuffer buffer;
+            gScene->raycast(PxVec3(origin.x, origin.y, origin.z), PxVec3(dir.x, dir.y, dir.z), maxDistance,
+                buffer, PxHitFlag::eDEFAULT, filterData, &filter);
+            if (!buffer.hasBlock) return false;
+
+            const PxRaycastHit& block = buffer.block;
+            hit.object = GetGameObject(block.actor);
+            hit.point = { block.position.x, block.position.y, block.position.z };
+            hit.normal = { block.normal.x, block.normal.y, block.normal.z };
+            hit.distance = block.distance;
+            return hit.object != nullptr;
+        }
+    }
+
     bool Raycast(XMFLOAT3 origin, XMFLOAT3 direction, float maxDistance,
         RaycastHit& hit, const std::string& tag, QueryTriggers triggers) {
-        hit = RaycastHit();
-        if (!gScene || maxDistance <= 0.f) return false;
-        XMFLOAT3 dir = Math::Normalize(direction);
-        if (Math::Length(dir) < 0.5f) return false;   // 長さ0の向き(Normalizeが0ベクトルを返した)
+        return RaycastClosest(origin, direction, maxDistance, hit, tag, triggers, nullptr);
+    }
 
-        // 条件に合う物だけを「行く手をふさぐ物(eBLOCK)」にして、一番近い1つを探す
-        QueryFilter filter(tag, triggers, PxQueryHitType::eBLOCK);
-        PxQueryFilterData filterData;
-        filterData.flags = PxQueryFlag::eSTATIC | PxQueryFlag::eDYNAMIC | PxQueryFlag::ePREFILTER | PxQueryFlag::ePOSTFILTER;
-        PxRaycastBuffer buffer;
-        gScene->raycast(PxVec3(origin.x, origin.y, origin.z), PxVec3(dir.x, dir.y, dir.z), maxDistance,
-            buffer, PxHitFlag::eDEFAULT, filterData, &filter);
-        if (!buffer.hasBlock) return false;
-
-        const PxRaycastHit& block = buffer.block;
-        hit.object = GetGameObject(block.actor);
-        hit.point = { block.position.x, block.position.y, block.position.z };
-        hit.normal = { block.normal.x, block.normal.y, block.normal.z };
-        hit.distance = block.distance;
-        return hit.object != nullptr;
+    bool Raycast(XMFLOAT3 origin, XMFLOAT3 direction, float maxDistance,
+        RaycastHit& hit, const GameObject* ignore, const std::string& tag, QueryTriggers triggers) {
+        return RaycastClosest(origin, direction, maxDistance, hit, tag, triggers, ignore);
     }
 
     namespace {

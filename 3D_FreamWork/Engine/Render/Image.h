@@ -45,6 +45,8 @@ namespace Image
     //   UIより奥(UIに隠れる)。UIは2Dの深度に影響しない
     // - 3D(SpriteMode::World3D): 3Dカメラ(GetCamera3D)の透視(奥ほど小さい)。カメラの方を向く板(ビルボード)で、3Dメッシュと同じ深度バッファで前後が決まる
     // 深度バッファは、2D・3Dの物(とメッシュ)だけで使う。2Dと3Dを同じシーンで混ぜることは想定していない(混ぜると深度値で前後が決まる)
+    // 半透明の物(Component::IsTransparent)は、同じ drawPriority の不透明な物の後に遠い順で描き、深度は比べるだけで書かない。
+    // 遠さは、3Dが3Dカメラからの距離、2Dが「z - 3Dカメラのz」(Scene.cpp)
     // ─── 座標の変換 ─────────────────────────────
     // 画面座標は「画面中央が(0,0)、Y+=上、単位はゲーム画面のピクセル」(Text::Drawと同じ)。結果をそのままText::Drawに渡せる。
     // ※Input::GetMousePosition()はY+=下なので、ここに渡す時はYの符号を反転する(Input::GetMouseWorldPosition()は反転済み)
@@ -110,7 +112,7 @@ namespace Image
     // ※2D(World2D)で描きたい時は、下の SpriteMode 版を使う
     // lockX/lockY/lockZ: 3D時のビルボード回転を軸ごとに止める(SpriteRenderer::SetBillboardLock参照)
     // blend: 画像の重ね方(Sprite.hのBlendMode。パーティクル(ParticleRenderer)が使う。普通はNormalのまま)
-    // depthWrite: 2D・3D時に深度を書くか(半透明の粒はfalse)
+    // depthWrite: 2D・3D時に深度を書くか(半透明の物・粒はfalse)。colorのaを見て自動で変えることはしない
     void Draw(Transform transform, unsigned int texID,
         XMFLOAT4 color = XMFLOAT4(1.f, 1.f, 1.f, 1.f), const SpriteSheet& sheet = SpriteSheet(),
         bool worldSpace = false, bool lockX = false, bool lockY = false, bool lockZ = false,

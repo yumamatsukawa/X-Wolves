@@ -363,7 +363,9 @@ void SkinMesh::Draw(const XMMATRIX& world, const XMMATRIX* boneMatrices, int bon
 
     float blendFactor[4] = {};
     context->OMSetBlendState(blendState, blendFactor, 0xFFFFFFFF);
-    context->OMSetDepthStencilState(material.depthWrite ? depthStencilState : depthStencilStateNoWrite, 0);
+    // 半透明の物は、深度を比べるだけで書かない(Mesh と同じ)
+    const bool writeDepth = material.depthWrite && !material.IsTransparent();
+    context->OMSetDepthStencilState(writeDepth ? depthStencilState : depthStencilStateNoWrite, 0);
     context->RSSetState(rasterizerState);
 
     UINT stride = sizeof(SkinVertex), offset = 0;
