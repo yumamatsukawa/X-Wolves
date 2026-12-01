@@ -77,6 +77,9 @@
     <ClCompile Include="Light.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
+    <ClCompile Include="NpcManager.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Objects">
@@ -164,6 +167,9 @@
     </ClInclude>
     <ClInclude Include="Light.h">
       <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="NpcManager.h">
+      <Filter>Components</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

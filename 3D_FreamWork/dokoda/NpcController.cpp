@@ -1,6 +1,9 @@
 ﻿#include "NpcController.h"
+#include"NpcManager.h"
 #include"Map.h"
+#include "OniController.h"
 #include"MissionPoint.h"
+#include "MissionManager.h"
 #include"../Engine/Core/Scene.h"
 #include "../Engine/Core/Input.h"
 #include "../Engine/Physics/RigidbodyComponent.h"
@@ -10,491 +13,534 @@
 #include"../Engine/Core/EventBus.h"
 
 std::vector<GameObject*> MissionPoints;
-
-NpcPersonality MoveData[static_cast<int>(ActionType::Count)]//性格による各確率の変化
+//目的地のパターンの初期人数
+int DestinationTypeMaxNumber[static_cast<int>(DestinationType::Count)] =
+{
+    10, // Normal
+    10, // Oni
+    20, // Player
+    10  // Mission
+}; 
+NpcPersonality MoveData[static_cast<int>(ActionType::Count)] // 性格による各確率の変化
 {
     // Stop
     {
         ActionType::Stop,
         {
-            {MoveType::Move, 0},
-            {MoveType::Wait, 100},
-            {MoveType::SpecialAction, 0},
-            {MoveType::Dance, 0}
+            {MoveType::Move,          ActionTrigger::Random, 0},
+            {MoveType::Wait,          ActionTrigger::Random, 100},
+            {MoveType::Dance,         ActionTrigger::Random, 0}
         }
     },
+
     // Move
     {
         ActionType::Move,
         {
-            {MoveType::Move, 50},
-            {MoveType::Wait, 0},
-            {MoveType::SpecialAction, 0},
-            {MoveType::Dance, 0}
+            {MoveType::Move,          ActionTrigger::Random, 50},
+            {MoveType::Wait,          ActionTrigger::Random, 0},
+            {MoveType::Dance,         ActionTrigger::Random, 0}
         }
     },
+
     // Motion
     {
         ActionType::Motion,
         {
-            {MoveType::Move, 30},
-            {MoveType::Wait, 30},
-            {MoveType::SpecialAction, 10},
-            {MoveType::Dance, 10}
+            {MoveType::Move,          ActionTrigger::Random, 30},
+            {MoveType::Wait,          ActionTrigger::Random, 30},
+            {MoveType::Dance,         ActionTrigger::Random, 10}
         }
     },
+
     // Attack
     {
         ActionType::Attack,
         {
-            {MoveType::Move, 20},
-            {MoveType::Wait, 20},
-            {MoveType::SpecialAction, 30},
-            {MoveType::Dance, 20}
+            {MoveType::Move,          ActionTrigger::Random, 20},
+            {MoveType::Wait,          ActionTrigger::Random, 20},
+            {MoveType::Dance,         ActionTrigger::Random, 20}
         }
     }
 };
-
 void NpcController::Init()
 {
-   
-        // ダンスイベント
-        EventBus::Get().Subscribe("Dance", [this]() {
-            OnDanceEvent();
-            });
-
-        // ジュークボックスイベント
-        EventBus::Get().Subscribe("Jukebox", [this]() {
-            OnJukeboxEvent();
-            });
-
-        // スイッチイベント
-        EventBus::Get().Subscribe("Switch", [this]() {
-            OnSwitchEvent();
-            });
-    
-    for (int i = 0; i < static_cast<int>(NpcType::Count); i++)
-    {
-        for (int j = 0; j < NPC_MAX / static_cast<int>(NpcType::Count); j++)
-        {
-            NpcType type = static_cast<NpcType>(i);
-            NPC[npcCount] = new NpcData();
-            XMFLOAT3 pos;
-
             // 行動データの確保(全メンバを0で初期化)
-            NPC[npcCount]->ActionData = new NpcAction{};
-
-            //行動できるエリアの受け取るプログラムが必要
-            // 移動範囲(Navigationの格子 -50〜50 の内側)
-            NPC[npcCount]->ActionData->MINMove = { -45.0f, 0.0f, -45.0f };
-            NPC[npcCount]->ActionData->MAXMove = { 45.0f, 0.0f, 45.0f };
-
-          
-            while (true)
-            {
-                float x = Math::RandomRange(NPC[npcCount]->ActionData->MINMove.x, NPC[npcCount]->ActionData->MAXMove.x);
-                float z = Math::RandomRange(NPC[npcCount]->ActionData->MINMove.z, NPC[npcCount]->ActionData->MAXMove.z);
-                //ここに建物の位置とサイズを取得する処理を追加する必要があります。
-
-            // 目的地が建物と重なっていないかチェック
-                if (CheckDestination({ x, 0.0f, z }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }))
-                {
-                    pos = { x, 1.0f, z };
-                    break;
-                }
-            }
-			NPC[npcCount]->object = CreateNpc(*GetOwner()->GetScene(), type, pos);
-            NPC[npcCount]->Npctype = type;
-            NPC[npcCount]->Destination = { 0.0f, 0.0f, 0.0f };
-            NPC[npcCount]->Movetype = MoveType::Wait;
-            NPC[npcCount]->Path = NPC[npcCount]->object->AddComponent<PathFollowComponent>();
-            NPC[npcCount]->Path->SetPlane(MovePlane::XZ);
-            NPC[npcCount]->Path->SetNavigation(nav);
-            NPC[npcCount]->Path->SetSpeed(NpcWalkSpeed);
-
-			npcCount++;
-               
-            
-        }
-    }
+            ActionData = new NpcAction{};
+            DestinationType = DestinationType::Normal;
+            Destination = { 0.0f, 0.0f, 0.0f };
+            Movetype = MoveType::Wait;
+            Path = this->GetOwner()->AddComponent<PathFollowComponent>();
+            Path->SetPlane(MovePlane::XZ);
+            Path->SetNavigation(nav);
+            Path->SetSpeed(NpcWalkSpeed);
+  
 }
 
 void NpcController::Update(float dt)
 {
     if (Time::IsPaused()) return;
 
-
-    for (int NPC_No = 0; NPC_No < npcCount; NPC_No++)
-    {
-        //着地確認
-        NPC[NPC_No]->IsGrounded = CheckGrounded(NPC[NPC_No]->object);
-
-        if (NPC[NPC_No]->IsMoving)
+        if (IsMoving)
         {
-            NpcSetDestination(NPC_No);
+            NpcSetDestination();
         }
         else
         {
             
-            switch (NPC[NPC_No]->Movetype)
+            switch (Movetype)
             {
             case MoveType::Move:
                 // 目的地に向かって移動
-                NpcMove(NPC_No, dt);
-                NpcJump(NPC_No, dt);
+                NpcMove( dt);
                 break;
 
             case MoveType::Wait:
                 // 一定時間待機
-                NpcWait(NPC_No, dt);
-                NpcJump(NPC_No, dt);
+                NpcWait( dt);
                 break;
 
-            case MoveType::SpecialAction:
-                // 特殊行動
-                NpcSpecialAction(NPC_No, dt);
+            case MoveType::Jukebox:
+                // ジュークボック操作
+                NpcJukebox();
                 break;
 
+            case MoveType::Switch:
+                // 停電スイッチ操作
+                NpcSwitch();
+                break;
+            case MoveType::Frieze:
+                // 一定時間フリーズ
+                NpcFrieze(dt);
+                break;
+            case MoveType::Firework:
+                //花火操作
+                NpcFirework();
+                break;
             case MoveType::Dance:
                 // ダンス
-                NpcDance(NPC_No, dt);
+                NpcDance( dt);
                 break;
             }
         }
-    }
+   
 }
 
-void NpcController::NpcSetDestination(int NPC_No)
+//目的地を設定する関数
+void NpcController::NpcSetDestination()
 {
+    //走るか歩くかを決めるプログラム
     int random = Math::RandomRange(0, 1);
-    if (random==0)
+    if (random == 0)
     {
-        NPC[NPC_No]->Path->SetSpeed(NpcWalkSpeed);
+        Path->SetSpeed(NpcWalkSpeed);
+        PreviousSpeed = NpcWalkSpeed;
     }
     else
     {
-        NPC[NPC_No]->Path->SetSpeed(NpcDashSpeed);
+        Path->SetSpeed(NpcDashSpeed);
+        PreviousSpeed = NpcDashSpeed;
     }
-    random = Math::RandomRange(0, 1);
-
-    if (NPC[NPC_No]->Movetype == MoveType::SpecialAction)
+   
+    while (true)
     {
-        // ポイントが存在するか確認
-        if (MissionPoints.empty())
+        XMFLOAT3 DestinationPos = { 0,0,0 };
+        switch (DestinationType)
         {
-            // ポイントが無い時は、その場で特殊行動する(IsMovingのままだと止まり続ける)
-            NPC[NPC_No]->IsMoving = false;
-            return;
+        case DestinationType::Normal:
+            //範囲内でランダム内地を取得するプログラム
+            DestinationPos.x = Math::RandomRange(ActionData->MINMove.x, ActionData->MAXMove.x);
+            DestinationPos.z = Math::RandomRange(ActionData->MINMove.z, ActionData->MAXMove.z);
+            break;
+        case DestinationType::Oni:
+            //鬼を視点を中心に目的地を決める
+            //鬼が複数いる場合のは対応してない
+            DestinationPos=OniDestination();
+            break;
+        case DestinationType::Player:
+            //プレイヤーの周囲を目的地にする
+            //鬼プレイヤーが複数いる場合のは対応してない
+            DestinationPos = PlayerDestination();
+            break;
+        case DestinationType::Mission:
+            //ミッションの周囲に移動する
+            //ミッションが複数ある場合のは対応してない
+            DestinationPos = MissionDestination();
+            break;
+        default:
+            break;
         }
 
-        // ランダムにポイントを選択
-        int index = Math::RandomRange(
-            0,
-            static_cast<int>(MissionPoints.size()) - 1
-        );
 
-        // 選択したポイントの座標を取得
-        XMFLOAT3 pos = MissionPoints[index]->transform.position;
-
-        // NPCの目的地に設定
-        NPC[NPC_No]->Destination = pos;
-
-        NPC[NPC_No]->Path->SetTargetPosition(
-            NPC[NPC_No]->Destination
-        );
-
-        NPC[NPC_No]->IsMoving = false;
-        NPC[NPC_No]->Movetype = MoveType::Move;
-    }
-    else if (NPC[NPC_No]->Movetype == MoveType::Move)
-    {
-        float x = Math::RandomRange(NPC[NPC_No]->ActionData->MINMove.x, NPC[NPC_No]->ActionData->MAXMove.x);
-        float z = Math::RandomRange(NPC[NPC_No]->ActionData->MINMove.z, NPC[NPC_No]->ActionData->MAXMove.z);
-        
-       
         //ここに建物の位置とサイズを取得する処理を追加する必要があります。
         // (建物の判定は未実装。今は位置とサイズを0にして呼んでいる)
 
-    // 目的地が建物と重なっていないかチェック
-        if (CheckDestination({ x, 0.0f, z }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }))
+        // 目的地が建物と重なっていないかチェック
+        if (CheckDestination({ DestinationPos.x, 0.0f, DestinationPos.z }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }))
         {
-            NPC[NPC_No]->Destination = { x, 0.0f, z };
-            NPC[NPC_No]->Path->SetTargetPosition(
-                NPC[NPC_No]->Destination
+            Destination = { DestinationPos.x, 0.0f, DestinationPos.z };
+            Path->SetTargetPosition(
+                Destination
             );
 
-            NPC[NPC_No]->IsMoving = false;
-            NPC[NPC_No]->Movetype = MoveType::Move;
+            IsMoving = false;
+            Movetype = MoveType::Move;
         }
     }
    
-	
+
 }
 
-void NpcController::NpcWait(int NPC_No, float dt)
+XMFLOAT3 NpcController::OniDestination()
 {
-    
+    XMFLOAT3 DestinationPos = { 0,0,0 };
+    //このオブジェクトと同じシーンにいる鬼のカメラの方向を受け取るプログラム
+    Scene* scene = GetOwner()->GetScene();
+    GameObject* oni = scene->FindObject("Oni");
+    OniController* controller = oni->GetComponent<OniController>();
+    XMFLOAT3 oniPos = oni->transform.position;
+    XMFLOAT3 direction = controller->GetLookDirection();
+
+    XMFLOAT3 target = {
+        oniPos.x + direction.x * 10.0f,
+        0,
+        oniPos.z + direction.z * 10.0f
+    };
+    XMFLOAT3 target = {
+     oniPos.x + direction.x * 10.0f,
+     0,
+    oniPos.z + direction.z * 10.0f
+    };
+
+    // targetを中心にランダムな目的地を決める
+    DestinationPos.x = Math::RandomRange(
+        target.x - 20,
+        target.x + 20
+    );
+
+    DestinationPos.z = Math::RandomRange(
+        target.z - 20,
+        target.z + 20
+    );
+    return DestinationPos;
+}
+
+XMFLOAT3 NpcController::PlayerDestination()
+
+{
+    XMFLOAT3 DestinationPos = { 0,0,0 };
+    //このオブジェクトと同じシーンにいるプレイヤーの座標を受け取るプログラム
+    Scene* scene = GetOwner()->GetScene();
+    GameObject* player = scene->FindObject("Player");
+    DestinationPos = player->transform.position;
+    // プレイヤーを中心にランダムな目的地を決める
+    DestinationPos.x = Math::RandomRange(
+        DestinationPos.x - 20,
+        DestinationPos.x + 20
+    );
+
+    DestinationPos.z = Math::RandomRange(
+        DestinationPos.z - 20,
+        DestinationPos.z + 20
+    );
+    return DestinationPos;
+}
+
+XMFLOAT3 NpcController::MissionDestination()
+{
+    XMFLOAT3 DestinationPos = { 0,0,0 };
+    Scene* scene = GetOwner()->GetScene();
+
+    // ミッションオブジェクトを取得
+    GameObject* mission = scene->FindObject("Mission");
+
+    // ミッションの位置を取得
+    if (mission)
+    {
+        DestinationPos = mission->transform.position;
+    }
+    // プレイヤーを中心にランダムな目的地を決める
+    DestinationPos.x = Math::RandomRange(
+        DestinationPos.x - 20,
+        DestinationPos.x + 20
+    );
+
+    DestinationPos.z = Math::RandomRange(
+        DestinationPos.z - 20,
+        DestinationPos.z + 20
+    );
+    return DestinationPos;
+}
+
+//確率による行動の関数
+void NpcController::NpcWait(float dt)
+{
     // 経過時間を加算
-    NPC[NPC_No]->waitTimer += dt;
+    waitTimer += dt;
 
     // 3秒経過したら待機終了
-    if (NPC[NPC_No]->waitTimer >= 3.0f)
+    if (waitTimer >= 3.0f)
     {
-        int personalityIndex = static_cast<int>(ActionType::Motion);
-
-        const auto& personality = MoveData[personalityIndex];
-
-        int random = Math::RandomRange(0, 99);
-        int totalProbability = 0;
-
-        for (const auto& action : personality.Probabilities)
-        {
-            totalProbability += action.probability;
-
-            if (random < totalProbability)
-            {
-                switch (action.MoveType)
-                {
-                    case MoveType::Move:
-                        NPC[NPC_No]->IsMoving = true;
-                    break;
-                    case MoveType::Wait:
-                    break;
-                    case MoveType::SpecialAction:
-                        NPC[NPC_No]->IsSpecialArea = true;
-                        NPC[NPC_No]->IsMoving = true;
-                    break;
-                    case MoveType::Dance:
-					break;
-                default:
-                    break;
-                }
-				NPC[NPC_No]->waitTimer = 0.0f; // タイマーをリセット
-                NPC[NPC_No]->Movetype = action.MoveType;
-                break;
-            }
-        }
+        //次の行動をランダムに決める
+        NpcRandomAction();
     }
 }
 
-void NpcController::NpcMove(int NPC_No, float dt)
+void NpcController::NpcMove( float dt)
 {
     // 経路が見つかっているか確認(到着すると経路は消えるので、到着した時は先へ進む)
-    if (!NPC[NPC_No]->Path->HasPath() && !NPC[NPC_No]->Path->HasArrived())
+    if (!Path->HasPath() && !Path->HasArrived())
+    {
+        NpcJump(dt);
+        return;
+    }
+
+    // 目的地に到着したか確認
+    if (Path->HasArrived())
+    {
+
+        IsMoving = true;
+        //次の行動をランダムに決める
+        NpcRandomAction();
+    }
+}
+
+void NpcController::NpcDance(float dt)
+{
+
+    // 経過時間を加算
+    waitTimer += dt;
+
+    //ダンスモーションを流すプログラム
+
+    // 3秒経過したら待機終了
+    if (waitTimer >= 3.0f)
+    {
+        //次の行動をランダムに決める
+        NpcRandomAction();
+    }
+}
+
+void NpcController::NpcJump(float dt)
+{
+    // 経過時間を加算
+    waitTimer += dt;
+
+    // 3秒経過するまで待機
+    if (waitTimer < 3.0f)
+    {
+        return;
+    }
+
+    // 時間をリセット
+    waitTimer = 0.0f;
+
+    // ジャンプするか抽選
+    int random = Math::RandomRange(0, 99);
+
+    if (random < 30)
+    {
+        Jump = true;
+    }
+    else
+    {
+        Jump = false;
+    }
+
+    // ジャンプしない場合は終了
+    if (!Jump)
+    {
+        return;
+    }
+
+    // ジャンプモーションを流す
+
+}
+
+//イベントによるの行動の関数      
+void NpcController::NpcFrieze(float dt)
+{
+    // 経過時間を加算
+    waitTimer += dt;
+
+    //動きが止まるプログラム
+
+    // 3秒経過したら待機終了
+    if (waitTimer >= 3.0f)
+    {
+        //スピードを戻す
+        Path->SetSpeed(PreviousSpeed);
+        //元の行動に戻す
+        Movetype = PreviousMovetype;
+        
+    }
+}
+
+void NpcController::NpcFirework()
+{
+    // 経路が見つかっているか確認(到着すると経路は消えるので、到着した時は先へ進む)
+    if (!Path->HasPath() && !Path->HasArrived())
     {
         return;
     }
 
     // 目的地に到着したか確認
-    if (NPC[NPC_No]->Path->HasArrived())
+    if (Path->HasArrived())
     {
-        if (NPC[NPC_No]->IsSpecialArea)
-        {
-            NPC[NPC_No]->Movetype = MoveType::SpecialAction;
-        }
-        else
-        {
+        //花火を撃つプログラム
 
-            int personalityIndex = static_cast<int>(ActionType::Motion);
-
-            const auto& personality = MoveData[personalityIndex];
-
-            int random = Math::RandomRange(0, 99);
-            int totalProbability = 0;
-
-            for (const auto& action : personality.Probabilities)
-            {
-                totalProbability += action.probability;
-
-                if (random < totalProbability)
-                {
-                    switch (action.MoveType)
-                    {
-                    case MoveType::Move:
-                        NPC[NPC_No]->IsMoving = true;
-                        break;
-                    case MoveType::Wait:
-                        break;
-                    case MoveType::SpecialAction:
-                        NPC[NPC_No]->IsSpecialArea = true;
-                        NPC[NPC_No]->IsMoving = true;
-                        break;
-                    case MoveType::Dance:
-                        break;
-                    default:
-                        break;
-                    }
-                    NPC[NPC_No]->waitTimer = 0.0f; // タイマーをリセット
-                    NPC[NPC_No]->Movetype = action.MoveType;
-                    break;
-                }
-            }
-        }
+        //次の行動をランダムに決める
+        NpcRandomAction();
     }
 }
 
-void NpcController::NpcSpecialAction(int NPC_No, float dt)
+void NpcController::NpcSwitch()
+
 {
-    // 経過時間を加算
-    NPC[NPC_No]->waitTimer += dt;
-
-    //特殊モーションを流すプログラム
-
-    // 3秒経過したら待機終了
-    if (NPC[NPC_No]->waitTimer >= 3.0f)
+    // 経路が見つかっているか確認(到着すると経路は消えるので、到着した時は先へ進む)
+    if (!Path->HasPath() && !Path->HasArrived())
     {
-        int personalityIndex = static_cast<int>(ActionType::Motion);
+        return;
+    }
 
-        const auto& personality = MoveData[personalityIndex];
+    // 目的地に到着したか確認
+    if (Path->HasArrived())
+    {
+        //停電スイッチを起動させるプログラム
 
-        int random = Math::RandomRange(0, 99);
-        int totalProbability = 0;
+      //次の行動をランダムに決める
+        NpcRandomAction();
+    }
+}
 
-        for (const auto& action : personality.Probabilities)
+void NpcController::NpcJukebox()
+
+{
+    // 経路が見つかっているか確認(到着すると経路は消えるので、到着した時は先へ進む)
+    if (!Path->HasPath() && !Path->HasArrived())
+    {
+        return;
+    }
+
+    // 目的地に到着したか確認
+    if (Path->HasArrived())
+    {
+        //停電スイッチを起動させるプログラム
+
+       //次の行動をランダムに決める
+        NpcRandomAction();
+    }
+}
+
+//Set系の関数
+void NpcController::Setup(NavGridComponent* navigation)
+{
+      nav = navigation;
+
+      // AddComponentの中でInitが先に呼ばれるので、生成済みのNPCにもここで格子を渡す
+      
+      Path->SetNavigation(nav);
+     
+}
+
+void NpcController::SetMoveType(MoveType type)
+{
+    PreviousMovetype = Movetype;
+    Movetype = type;
+}
+
+void NpcController::SetDestination(XMFLOAT3 pos)
+{
+    Destination = pos;
+    IsMoving = false;
+}
+
+void NpcController::SetRangeOfActivity(float MINMoveX,float MAXMoveX,
+                                       float MINMoveZ,float MAXMoveZ)
+{
+    ActionData->MINMove.x = MINMoveX;
+    ActionData->MAXMove.x = MAXMoveX;
+    ActionData->MINMove.z = MINMoveZ;
+    ActionData->MAXMove.z = MAXMoveZ;
+}
+
+void NpcController::SetSpeed(float speed)
+{
+    //動かなくするようにするため
+    if (speed == 0)
+    {
+        IsMoving = false;
+    }
+    Path->SetSpeed(speed);
+}
+
+//確率で行動を決める関数
+void NpcController::NpcRandomAction()
+{
+
+    // NPCの性格タイプを取得し、配列の添字に変換
+    int personalityIndex = static_cast<int>(ActionData->NpcPersonality.ActionType);
+
+    // 性格に対応した行動確率のデータを取得
+    const auto& personality = MoveData[personalityIndex];
+
+    // 0～99の範囲でランダムな数値を取得
+    int random = Math::RandomRange(0, 99);
+
+    // 行動確率を加算していくための変数
+    int totalProbability = 0;
+
+    // 性格に設定されている行動確率を順番に確認
+    for (const auto& action : personality.Probabilities)
+    {
+        // ランダムで発動する行動以外は抽選対象から除外
+        if (action.trigger != ActionTrigger::Random)
         {
-            
-            totalProbability += action.probability;
-
-            if (random < totalProbability)
-            {
-                NPC[NPC_No]->waitTimer = 0.0f; // タイマーをリセット
-                NPC[NPC_No]->IsSpecialArea = false;
-                switch (action.MoveType)
-                {
-                case MoveType::Move:
-                    NPC[NPC_No]->IsMoving = true;
-                    break;
-                case MoveType::Wait:
-                    break;
-                case MoveType::SpecialAction:
-                    NPC[NPC_No]->IsSpecialArea = true;
-                    NPC[NPC_No]->IsMoving = true;
-                    break;
-                case MoveType::Dance:
-                    break;
-                default:
-                    break;
-                }
-                
-                NPC[NPC_No]->Movetype = action.MoveType;
-                break;
-            }
-        }
-    }
-}
-
-void NpcController::NpcDance(int NPC_No, float dt)
-{
-
-    // 経過時間を加算
-    NPC[NPC_No]->waitTimer += dt;
-
-    //ダンスモーションを流すプログラム
-
-    // 3秒経過したら待機終了
-    if (NPC[NPC_No]->waitTimer >= 3.0f)
-    {
-        int personalityIndex = static_cast<int>(ActionType::Motion);
-
-        const auto& personality = MoveData[personalityIndex];
-
-        int random = Math::RandomRange(0, 99);
-        int totalProbability = 0;
-
-        for (const auto& action : personality.Probabilities)
-        {
-
-            totalProbability += action.probability;
-
-            if (random < totalProbability)
-            {
-                NPC[NPC_No]->waitTimer = 0.0f; // タイマーをリセット
-                switch (action.MoveType)
-                {
-                case MoveType::Move:
-                    NPC[NPC_No]->IsMoving = true;
-                    break;
-                case MoveType::Wait:
-                    break;
-                case MoveType::SpecialAction:
-                    NPC[NPC_No]->IsSpecialArea = true;
-                    NPC[NPC_No]->IsMoving = true;
-                    break;
-                case MoveType::Dance:
-                    break;
-                default:
-                    break;
-                }
-
-                NPC[NPC_No]->Movetype = action.MoveType;
-                break;
-            }
-        }
-    }
-}
-
-void NpcController::OnDanceEvent()
-{
-    for (int i = 0; i < npcCount; i++)
-    {
-        NPC[i]->Movetype = MoveType::Dance;
-    }
-}
-
-void NpcController::OnJukeboxEvent()
-{
-    XMFLOAT3 jukebox= { 0,0,0 };
-
-    //ジュークボックスの位置を受け取る
-
-    std::vector<int> candidates;
-
-    for (int i = 0; i < npcCount; i++)
-    {
-        // 待機中のNPCだけ対象
-        if (NPC[i]->Movetype != MoveType::Wait)
             continue;
+        }
 
-        // 候補に追加
-        candidates.push_back(i);
+        // 現在の行動の確率を合計に加算
+        totalProbability += action.probability;
+
+        // ランダム値が現在までの確率の合計より小さい場合
+        // この行動が抽選で選ばれたことになる
+        if (random < totalProbability)
+        {
+            // 待機時間をリセット
+            waitTimer = 0.0f;
+
+            // 抽選で選ばれた行動タイプを設定
+            Movetype = action.MoveType;
+
+            // 選ばれた行動に応じて処理を切り替える
+            switch (Movetype)
+            {
+            case MoveType::Move:
+                // 移動状態にする
+                IsMoving = true;
+                break;
+
+            case MoveType::Wait:
+                // 待機行動にする
+                break;
+
+            case MoveType::Dance:
+                // ダンス行動にする
+                break;
+
+            default:
+                // その他の行動の場合は何もしない
+                break;
+            }
+
+            // 行動が決定したので抽選処理を終了
+            break;
+        }
     }
 
-    // 候補が存在する場合
-    if (!candidates.empty())
-    {
-        int randomIndex = rand() % candidates.size();
-        int selectedNPC = candidates[randomIndex];
-
-        NPC[selectedNPC]->Destination = jukebox;
-        NPC[selectedNPC]->Movetype = MoveType::SpecialAction;
-        NPC[selectedNPC]->IsMoving = true;
-    }
 }
 
-void NpcController::OnSwitchEvent()
-{
-    XMFLOAT3 switchPosition = { 0,0,0 };
-
-    //スイッチの位置を受け取る
-
-    std::vector<int> candidates;
-
-    for (int i = 0; i < npcCount; i++)
-    {
-        candidates.push_back(i);
-    }
-
-    if (!candidates.empty())
-    {
-        int randomIndex = rand() % candidates.size();
-        int selectedNPC = candidates[randomIndex];
-
-        NPC[selectedNPC]->Destination = switchPosition;
-        NPC[selectedNPC]->Movetype = MoveType::SpecialAction;
-        NPC[selectedNPC]->IsMoving = true;
-    }
-}
-
+//建物と重なってないかチェックする関数
 bool NpcController::CheckDestination(
     const XMFLOAT3& destination,
     const XMFLOAT3& buildingPosition,
@@ -514,86 +560,5 @@ bool NpcController::CheckDestination(
     return true; // 移動可能
 }
 
-void NpcController::Setup(NavGridComponent* navigation)
-{
-      nav = navigation;
 
-      // AddComponentの中でInitが先に呼ばれるので、生成済みのNPCにもここで格子を渡す
-      for (int i = 0; i < npcCount; i++)
-      {
-          NPC[i]->Path->SetNavigation(nav);
-      }
-}
-
-void NpcController::NpcJump(int NPC_No, float dt)
-{
-    // 地面にいない場合はジャンプできない
-    if (!NPC[NPC_No]->IsGrounded)
-    {
-        return;
-    }
-
-    // Rigidbodyを取得
-    RigidbodyComponent* rb =
-        NPC[NPC_No]->object->GetComponent<RigidbodyComponent>();
-
-    if (rb == nullptr)
-    {
-        return;
-    }
-
-    // 抽選までの時間を減らす
-    NPC[NPC_No]->JumpTimer -= dt;
-
-    if (NPC[NPC_No]->JumpTimer > 0.0f)
-    {
-        return;
-    }
-
-    // 次の抽選まで3～8秒待つ
-    NPC[NPC_No]->JumpTimer = Math::RandomRange(3.0f, 8.0f);
-
-    // 30%の確率でジャンプ
-    int random = Math::RandomRange(0, 99);
-
-    if (random < 30)
-    {
-        // 上方向にジャンプ
-        rb->SetVelocity({
-            0.0f,
-            NPC[NPC_No]->JumpPower,
-            0.0f
-            });
-
-        NPC[NPC_No]->IsGrounded = false;
-        NPC[NPC_No]->IsJumping = true;
-    }
-}
-
-bool NpcController::CheckGrounded(GameObject* npc)
-{
-    // NPCの現在位置
-    XMFLOAT3 position = npc->transform.position;
-
-    // NPCの足元から少し下にずらす
-    XMFLOAT3 origin = {
-        position.x,
-        position.y - 0.5f,
-        position.z
-    };
-
-    // 下方向
-    XMFLOAT3 direction = { 0.0f, -1.0f, 0.0f };
-
-    // 判定結果を受け取る変数
-    RaycastHit hit;
-
-    // 地面との衝突判定
-    if (Physics::Raycast(origin, direction, 0.2f,
-        hit, "Ground", QueryTriggers::Ignore))
-    {
-        return true;
-    }
-
-    return false;
-}
+                        

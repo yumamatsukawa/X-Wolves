@@ -7,88 +7,124 @@
 #include "../Engine/Core/MathUtil.h"
 #include"../Engine/Behavior/PathFollowComponent.h"
 #include"../Engine/Core/EventBus.h"
-#define NPC_MAX (10)
 class NavGridComponent;
 class NpcController : public Component {
 private:
-	struct NpcData
-	{
-		GameObject* object = nullptr;
+	//NPCの種類
+	NpcType Npctype;
 
-		NpcType Npctype= NpcType::Ghost;
+	// 現在の行動
+	MoveType Movetype;
 
-		// 現在の行動
-		MoveType Movetype= MoveType::Dance;
+	// 過去の行動
+	MoveType PreviousMovetype;
 
-		// 移動先
-		XMFLOAT3 Destination;
-		bool IsMoving = false;
+	// 移動先
+	XMFLOAT3 Destination;
 
-		//行動に関するデータ
-		NpcAction* ActionData;
+	//どの目的地にするかの性格
+	DestinationType DestinationType;
 
-		// 待機時間
-		float WaitTime = 0.0f;
+	//目的地を設定するかどうか
+	bool IsMoving = false;
 
-		// 経過時間
-		float Timer = 0.0f;
+	//行動に関するデータ
+	NpcAction* ActionData;
 
-		// 移動速度
-		float Speed = 0.0f;
+	// 待機時間
+	float WaitTime = 0.0f;
 
-		//
-		PathFollowComponent* Path = nullptr;
+	// 経過時間
+	float Timer = 0.0f;
 
+	// 移動速度
+	float Speed = 0.0f;
 
-		// 特殊アクションエリア内か
-		bool IsSpecialArea = false;
+	// 過去の移動速度
+	float PreviousSpeed = 0.0f;
 
-		//ダンス中か
-		bool isDance = false;
+	//
+	PathFollowComponent* Path = nullptr;
 
-		//走っているか
-		bool isDash = false;
+	// 待機時間のタイマー
+	float waitTimer = 0;
 
-		// 待機時間のタイマー
-		float waitTimer = 0;
+	//歩くスピード
+	float NpcWalkSpeed = 10;
+	
+	//ダッシュスピード
+	float NpcDashSpeed = 20;
 
-		bool IsGrounded = false;  // 地面に接触しているか
-		bool IsJumping = false;   // ジャンプ中か
-		float JumpPower = 10.0f;  // ジャンプ力
-		float JumpTimer = 0.0f;       // 次の抽選までの時間
-		float JumpElapsed = 0.0f;     // ジャンプ経過時間
-
-	};
-	float NpcWalkSpeed = 10;//歩くスピード
-	float NpcDashSpeed = 20;//ダッシュスピード
-	NpcData* NPC[NPC_MAX];
 	NavGridComponent* nav = nullptr;
-	int npcCount = 0;
+
+	//ジャンプ中か
+	bool Jump;
+
 public:
+	// コンポーネントの初期化処理
 	void Init() override;
+
+	// 毎フレーム実行されるNPCの行動更新処理
 	void Update(float dt) override;
-	void OnDanceEvent();
-	void OnJukeboxEvent();
-	void OnSwitchEvent();
-	void NpcSetDestination(int NPC_No);
-	void NpcWait(int NPC_No, float dt);
-	void NpcMove(int NPC_No, float dt);
-	void NpcSpecialAction(int NPC_No, float dt);
-	void NpcDance(int NPC_No, float dt);
+
+	// NPCの次の目的地を設定する処理
+	void NpcSetDestination();
+
+	// NPCを一定時間待機させる処理
+	void NpcWait(float dt);
+
+	// NPCを目的地に向かって移動させる処理
+	void NpcMove(float dt);
+
+	// NPCにダンス動作をさせる処理
+	void NpcDance(float dt);
+
+	//NPCに停電スイッチを押させる
+	void NpcSwitch();
+
+	//NPCにジュークボックを操作させる
+	void NpcJukebox();
+
+	//NPCをフリーズさせる
+	void NpcFrieze(float dt);
+
+	//NPCに花火を撃たせる
+	void NpcFirework();
+
+	// 目的地が建物と重なっていないか確認する処理
 	bool CheckDestination(
 		const XMFLOAT3& destination,
 		const XMFLOAT3& buildingPosition,
 		const XMFLOAT3& buildingSize);
-	void Setup(NavGridComponent* navigation);
-	void NpcJump(int NPC_No, float dt);
-	bool CheckGrounded(GameObject* npc);
-};
-enum class Event
-{
-	Dance,// ダンス
-	Jukebox,//
-	Switch,//
-	Count
-};
 
-extern std::vector<GameObject*> MissionPoints;
+	// ナビゲーション情報を設定する処理
+	void Setup(NavGridComponent* navigation);
+
+	//MoveTypeの変更
+	void SetMoveType(MoveType type);
+
+	//外部からの目的地の変更
+	void SetDestination(XMFLOAT3 pos);
+
+	//次の行動をランダムに決める
+	void NpcRandomAction();
+
+	//行動範囲を決める
+	void SetRangeOfActivity(float MINMoveX, float MAXMoveX, float MINMoveZ, float MAXMoveZ);
+
+	
+	//スピードを決める
+	void SetSpeed(float speed);
+
+	//鬼の周辺を目的地にする
+	XMFLOAT3 OniDestination();
+
+	//プレイヤーの近くを目的地にする
+	XMFLOAT3 PlayerDestination();
+	//ミッションの近くを目的地にする
+	XMFLOAT3 MissionDestination();
+	//確率でNPCがJumpするかを決める
+	void NpcJump(float dt);
+
+
+};

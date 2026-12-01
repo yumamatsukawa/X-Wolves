@@ -3,7 +3,8 @@
 class Scene;
 class GameObject;
 class NpcController;
+class NpcManager;
 class NavGridComponent;
 
 // “G‚ÌoŒ»–ğ‚ğì‚é(oŒ»‚µ‚½“G‚ÍAnavigation‚ÌŠiq‚Å•Ç‚ğ”ğ‚¯‚È‚ª‚çtarget‚ğ’Ç‚¢‚©‚¯‚é)
-NpcController* CreateNpcSpawner(Scene& scene,NavGridComponent* navigation);
+NpcManager* CreateNpcSpawner(Scene& scene,NavGridComponent* navigation);

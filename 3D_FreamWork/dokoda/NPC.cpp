@@ -1,4 +1,5 @@
 ﻿#include"NPC.h"
+#include"NpcController.h"
 #include "../Engine/Core/Scene.h"
 #include "../Engine/Core/GameObject.h"
 #include"../Engine/Render3D/MeshRenderer.h"
@@ -11,9 +12,10 @@ GameObject* CreateNpc(Scene& scene, NpcType type, XMFLOAT3 pos)
 	npc->SetTag(std::string("NPC"));
 	npc->transform.position = pos;
 	npc->transform.scale = { 1.0f, 2.0f, 1.0f };
+	npc->AddComponent<NpcController>();
 	auto* meshRenderer = npc->AddComponent<MeshRenderer>(Mesh::CreateCapsule(npc->transform.scale.x / 2, npc->transform.scale.y));
 	meshRenderer->SetIgnoreScale(true);
-
+	
 	switch (type)
 	{
 	case NpcType::Zombie:
