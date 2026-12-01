@@ -2,16 +2,12 @@
 #include "../Engine/Core/Scene.h"
 #include "../Engine/Core/GameObject.h"
 #include "NpcController.h"
+#include"NpcManager.h"
 
-NpcController* CreateNpcSpawner(Scene& scene, NavGridComponent* navigation)
+NpcManager* CreateNpcSpawner(Scene& scene, NavGridComponent* navigation)
 {
     GameObject* obj = scene.CreateObject("NpcSpawner");
-
-    // NPCを管理するコンポーネントを追加
-    NpcController* npcManager = obj->AddComponent<NpcController>();
-
-    // ナビゲーション情報を渡す
-    npcManager->Setup(navigation);
-
+    // 敵の出現と、追いかける相手・壁を避けるための格子
+    NpcManager* npcManager = obj->AddComponent<NpcManager>();
     return npcManager;
 }

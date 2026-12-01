@@ -142,6 +142,7 @@
     <ClCompile Include="NPC.cpp" />
     <ClCompile Include="Map.cpp" />
     <ClCompile Include="NpcController.cpp" />
+    <ClCompile Include="NpcManager.cpp" />
     <ClCompile Include="NpcSpawner.cpp" />
     <ClCompile Include="Oni.cpp" />
     <ClCompile Include="OniBlindController.cpp" />
@@ -181,6 +182,7 @@
     <ClInclude Include="MissionPoint.h" />
     <ClInclude Include="Navigation.h" />
     <ClInclude Include="NpcController.h" />
+    <ClInclude Include="NpcManager.h" />
     <ClInclude Include="NpcSpawner.h" />
     <ClInclude Include="MissionManager.h" />
     <ClInclude Include="Oni.h" />
