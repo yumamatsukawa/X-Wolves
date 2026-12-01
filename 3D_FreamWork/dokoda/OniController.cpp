@@ -61,6 +61,11 @@ void OniController::Update(float dt)
 		hasWheelCount = true;
 	}
 
+	// 向きを全員に知らせる(目くらましの板を同じ向きに出すため)
+	const int owner = identity->GetOwnerPlayerIndex();
+	Network::SetSharedValue(Match::GetOniYawKey(owner), static_cast<int>(std::lround(XMConvertToDegrees(yaw))));
+	Network::SetSharedValue(Match::GetOniPitchKey(owner), static_cast<int>(std::lround(XMConvertToDegrees(pitch))));
+
 	// 特殊能力 (フリーズ) のクールタイム
 	if (freezeCooldown > 0.0f)
 	{
@@ -82,7 +87,7 @@ void OniController::Update(float dt)
 		rigidbody->SetVelocity({ 0.0f, 0.0f, 0.0f });
 		return;
 	}
-	else if (Input::GetKeyDown(KEY_R) && freezeCooldown <= 0.0f)
+	else if (input.WasButtonPressed(MatchInput::BUTTON_ABILITY) && freezeCooldown <= 0.0f)
 	{
 		// 特殊能力 (フリーズ)
 		FreezeNpc();
@@ -180,11 +185,8 @@ void OniController::FreezeNpc()
 	auto* oni = GetOwner();
 	if (oni == nullptr) return;
 
-	auto* camera = oni->GetComponent<OniCameraController>();
-	if (camera == nullptr) return;
-
 	const DirectX::XMFLOAT3 origin = oni->transform.position;
-	const DirectX::XMFLOAT3 lookDirection = camera->GetLookDirection();
+	const DirectX::XMFLOAT3 lookDirection = GetLookDirection();
 
 	RaycastHit hit{};
 
@@ -220,7 +222,7 @@ void OniController::FreezeNpc()
 		if (npcController == nullptr) continue;
 
 		// フリーズ関数を呼び出す
-		// npcController->Freeze();
+		npcController->SetMoveType(MoveType::Frieze);
 
 		freezeNpc = true;
 	}

@@ -1,13 +1,12 @@
-#include "NpcSpawner.h"
+ï»¿#include "NpcSpawner.h"
 #include "../Engine/Core/Scene.h"
 #include "../Engine/Core/GameObject.h"
-#include "NpcController.h"
-#include"NpcManager.h"
+#include "NpcManager.h"
 
-NpcManager* CreateNpcSpawner(Scene& scene, NavGridComponent* navigation)
+GameObject* CreateNpcSpawner(Scene& scene, NavGridComponent* navigation)
 {
-    GameObject* obj = scene.CreateObject("NpcSpawner");
-    // “G‚ÌoŒ»‚ÆA’Ç‚¢‚©‚¯‚é‘ŠŽèE•Ç‚ð”ð‚¯‚é‚½‚ß‚ÌŠiŽq
-    NpcManager* npcManager = obj->AddComponent<NpcManager>();
-    return npcManager;
+    GameObject* npcSpawner = scene.CreateObject("NpcSpawner");
+    // æ•µã®å‡ºç¾ã¨ã€è¿½ã„ã‹ã‘ã‚‹ç›¸æ‰‹ãƒ»å£ã‚’é¿ã‘ã‚‹ãŸã‚ã®æ ¼å­
+    npcSpawner->AddComponent<NpcManager>(navigation);
+    return npcSpawner;
 }

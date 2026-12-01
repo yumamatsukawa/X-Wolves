@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "../Engine/Core/Component.h"
 #include "../Engine/Core/Timer.h"
+#include "OniCameraController.h"
 
 // 鬼を入力どおりに動かし、画面中央の判定をする(ホストとオフラインだけ働く)
 class OniController : public Component
@@ -36,6 +37,7 @@ public:
 	bool IsStunned() const { return !stunTimer.IsFinished(); }
 	// 画面中央に映っているオブジェクト（無ければnullptr）
 	GameObject* GetLookTarget() const;
+	XMFLOAT3 GetLookDirection() const { return OniCameraController::MakeLookDirection(yaw, pitch); }
 
 private:
 	void FreezeNpc();	// 特殊能力 (フリーズ) の発動

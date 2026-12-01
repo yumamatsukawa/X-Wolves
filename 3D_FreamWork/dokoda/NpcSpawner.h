@@ -1,10 +1,8 @@
-#pragma once
+ï»¿#pragma once
 
 class Scene;
 class GameObject;
-class NpcController;
-class NpcManager;
 class NavGridComponent;
 
-// “G‚ÌoŒ»–ğ‚ğì‚é(oŒ»‚µ‚½“G‚ÍAnavigation‚ÌŠiq‚Å•Ç‚ğ”ğ‚¯‚È‚ª‚çtarget‚ğ’Ç‚¢‚©‚¯‚é)
-NpcManager* CreateNpcSpawner(Scene& scene,NavGridComponent* navigation);
+// æ•µã®å‡ºç¾å½¹ã‚’ä½œã‚‹(å‡ºç¾ã—ãŸæ•µã¯ã€navigationã®æ ¼å­ã§å£ã‚’é¿ã‘ãªãŒã‚‰targetã‚’è¿½ã„ã‹ã‘ã‚‹)
+GameObject* CreateNpcSpawner(Scene& scene,NavGridComponent* navigation);

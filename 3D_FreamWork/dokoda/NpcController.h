@@ -5,126 +5,57 @@
 #include "../Engine/Physics/RigidbodyComponent.h"
 #include "../Engine/Core/Time.h"
 #include "../Engine/Core/MathUtil.h"
-#include"../Engine/Behavior/PathFollowComponent.h"
-#include"../Engine/Core/EventBus.h"
+#include "../Engine/Behavior/PathFollowComponent.h"
+#include "../Engine/Core/EventBus.h"
+
 class NavGridComponent;
 class NpcController : public Component {
 private:
-	//NPCの種類
-	NpcType Npctype;
+	MoveType moveType = MoveType::Wait; // 現在の行動
+	MoveType prevMoveType{}; // 過去の行動
+	XMFLOAT3 destination{}; // 移動先
+	DestinationType destinationType = DestinationType::Normal; // どの目的地にするかの性格
+	NpcAction actionData{}; // 行動に関するデータ
 
-	// 現在の行動
-	MoveType Movetype;
+	PathFollowComponent* path = nullptr; // targetへA*探索で進む
+	NavGridComponent* nav = nullptr;     // 進める場所の情報
 
-	// 過去の行動
-	MoveType PreviousMovetype;
+	bool shouldSetDestination = true; //目的地を設定するかどうか
+	float waitTimer = 0.0f;           // 待機時間のタイマー
+	float speed = 0.0f;               // 移動速度
+	float prevSpeed = 0.0f;           // 過去の移動速度
 
-	// 移動先
-	XMFLOAT3 Destination;
+	static constexpr float WALK_SPEED = 10; //歩くスピード
+	static constexpr float DASH_SPEED = 20; //ダッシュスピード
 
-	//どの目的地にするかの性格
-	DestinationType DestinationType;
 
-	//目的地を設定するかどうか
-	bool IsMoving = false;
+	void NpcSetDestination(); // NPCの次の目的地を設定する処理
+	void NpcRandomAction();   //次の行動をランダムに決める
 
-	//行動に関するデータ
-	NpcAction* ActionData;
+	void NpcWait(float dt);   // 一定時間待機させる処理
+	void NpcMove(float dt);   // 目的地に向かって移動させる処理
+	void NpcDance(float dt);  // ダンス動作をさせる処理
+	void NpcSwitch();         // 停電スイッチを押させる
+	void NpcJukebox();        // ジュークボックを操作させる
+	void NpcFrieze(float dt); // フリーズさせる
+	void NpcFirework();       // 花火を撃たせる
 
-	// 待機時間
-	float WaitTime = 0.0f;
-
-	// 経過時間
-	float Timer = 0.0f;
-
-	// 移動速度
-	float Speed = 0.0f;
-
-	// 過去の移動速度
-	float PreviousSpeed = 0.0f;
-
-	//
-	PathFollowComponent* Path = nullptr;
-
-	// 待機時間のタイマー
-	float waitTimer = 0;
-
-	//歩くスピード
-	float NpcWalkSpeed = 10;
-	
-	//ダッシュスピード
-	float NpcDashSpeed = 20;
-
-	NavGridComponent* nav = nullptr;
-
-	//ジャンプ中か
-	bool Jump;
+	XMFLOAT3 OniDestination(); // 鬼の周辺を目的地にする
+	XMFLOAT3 PlayerDestination(); // プレイヤーの近くを目的地にする
+	XMFLOAT3 MissionDestination(); // ミッションの近くを目的地にする
+	void NpcJump(float dt); // 確率でNPCがJumpするかを決める
 
 public:
-	// コンポーネントの初期化処理
-	void Init() override;
+	NpcController(NavGridComponent* n, PathFollowComponent* p) : path(p), nav(n) {}
 
-	// 毎フレーム実行されるNPCの行動更新処理
+	void Init() override;
 	void Update(float dt) override;
 
-	// NPCの次の目的地を設定する処理
-	void NpcSetDestination();
+	void SetMoveType(MoveType type);//MoveTypeの変更
+	void SetDestination(XMFLOAT3 pos);// 外部からの目的地の変更
+	void SetRangeOfActivity(XMFLOAT3 moveSize); // 行動範囲を決める
+	void SetActionType(ActionType actionType) { actionData.NpcPersonality.ActionType = actionType; }
 
-	// NPCを一定時間待機させる処理
-	void NpcWait(float dt);
-
-	// NPCを目的地に向かって移動させる処理
-	void NpcMove(float dt);
-
-	// NPCにダンス動作をさせる処理
-	void NpcDance(float dt);
-
-	//NPCに停電スイッチを押させる
-	void NpcSwitch();
-
-	//NPCにジュークボックを操作させる
-	void NpcJukebox();
-
-	//NPCをフリーズさせる
-	void NpcFrieze(float dt);
-
-	//NPCに花火を撃たせる
-	void NpcFirework();
-
-	// 目的地が建物と重なっていないか確認する処理
-	bool CheckDestination(
-		const XMFLOAT3& destination,
-		const XMFLOAT3& buildingPosition,
-		const XMFLOAT3& buildingSize);
-
-	// ナビゲーション情報を設定する処理
-	void Setup(NavGridComponent* navigation);
-
-	//MoveTypeの変更
-	void SetMoveType(MoveType type);
-
-	//外部からの目的地の変更
-	void SetDestination(XMFLOAT3 pos);
-
-	//次の行動をランダムに決める
-	void NpcRandomAction();
-
-	//行動範囲を決める
-	void SetRangeOfActivity(float MINMoveX, float MAXMoveX, float MINMoveZ, float MAXMoveZ);
-
-	
-	//スピードを決める
-	void SetSpeed(float speed);
-
-	//鬼の周辺を目的地にする
-	XMFLOAT3 OniDestination();
-
-	//プレイヤーの近くを目的地にする
-	XMFLOAT3 PlayerDestination();
-	//ミッションの近くを目的地にする
-	XMFLOAT3 MissionDestination();
-	//確率でNPCがJumpするかを決める
-	void NpcJump(float dt);
-
+	void SetSpeed(float speed); // スピードを決める
 
 };

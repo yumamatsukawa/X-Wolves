@@ -15,6 +15,13 @@ namespace Match
 
 	static constexpr const char* ONI_INDEX_KEY   = "OniIndex";   // 共有の値: 鬼にするプレイヤー番号
 	static constexpr const char* ONI_STUNNED_KEY = "OniStunned"; // 共有の値: 鬼が操作できない残り秒数(0なら操作できる)
+	// 共有の値の名前: その鬼が目くらまし中か(1=中)
+	inline std::string GetOniBlindKey(int playerIndex) { return "OniBlind" + std::to_string(playerIndex); }
+
+	// 共有の値の名前: その鬼の向き(度)
+	inline std::string GetOniYawKey(int playerIndex) { return "OniYaw" + std::to_string(playerIndex); }
+	inline std::string GetOniPitchKey(int playerIndex) { return "OniPitch" + std::to_string(playerIndex); }
+
 	static constexpr const char* REMAINING_TIME_KEY = "RemainingTime"; // 共有の値: 残り時間(秒)
 	static constexpr const char* MISSION_DONE_KEY   = "MissionDone";   // 共有の値: ミッション達成数
 	static constexpr const char* MISSION_TOTAL_KEY  = "MissionTotal";  // 共有の値: ミッション総数

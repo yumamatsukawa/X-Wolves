@@ -8,12 +8,41 @@ using namespace DirectX;
 // ─── XMFLOAT2 / XMFLOAT3 の演算子 ─────────────────────────────
 // XMFLOAT2/3はDirectXの型なので、namespace DirectX の中に書くとどこからでも見つかる(ADL)
 namespace DirectX {
-    inline XMFLOAT2 operator+(XMFLOAT2 a, XMFLOAT2 b) { return { a.x + b.x, a.y + b.y }; }                  // 足し算
-    inline XMFLOAT2 operator-(XMFLOAT2 a, XMFLOAT2 b) { return { a.x - b.x, a.y - b.y }; }                  // 引き算
-    inline XMFLOAT2 operator*(XMFLOAT2 v, float s) { return { v.x * s, v.y * s }; }                         // 何倍かする
-    inline XMFLOAT3 operator+(XMFLOAT3 a, XMFLOAT3 b) { return { a.x + b.x, a.y + b.y, a.z + b.z }; }       // 足し算
-    inline XMFLOAT3 operator-(XMFLOAT3 a, XMFLOAT3 b) { return { a.x - b.x, a.y - b.y, a.z - b.z }; }       // 引き算
-    inline XMFLOAT3 operator*(XMFLOAT3 v, float s) { return { v.x * s, v.y * s, v.z * s }; }                // 何倍かする
+    // XMFLOAT2
+    inline XMFLOAT2 operator+(const XMFLOAT2& a, const XMFLOAT2& b) { return { a.x + b.x, a.y + b.y }; }
+    inline XMFLOAT2 operator-(const XMFLOAT2& a, const XMFLOAT2& b) { return { a.x - b.x, a.y - b.y }; }
+    inline XMFLOAT2 operator-(const XMFLOAT2& a) { return { -a.x, -a.y }; }
+    inline XMFLOAT2 operator*(const XMFLOAT2& a, float s) { return { a.x * s, a.y * s }; }
+    inline XMFLOAT2 operator*(float s, const XMFLOAT2& a) { return a * s; }
+    inline XMFLOAT2 operator/(const XMFLOAT2& a, float s) { return { a.x / s, a.y / s }; }
+    inline XMFLOAT2& operator+=(XMFLOAT2& a, const XMFLOAT2& b) { a = a + b; return a; }
+    inline XMFLOAT2& operator-=(XMFLOAT2& a, const XMFLOAT2& b) { a = a - b; return a; }
+    inline XMFLOAT2& operator*=(XMFLOAT2& a, float s) { a = a * s; return a; }
+    inline XMFLOAT2& operator/=(XMFLOAT2& a, float s) { a = a / s; return a; }
+
+    // XMFLOAT3
+    inline XMFLOAT3 operator+(const XMFLOAT3& a, const XMFLOAT3& b) { return { a.x + b.x, a.y + b.y, a.z + b.z }; }
+    inline XMFLOAT3 operator-(const XMFLOAT3& a, const XMFLOAT3& b) { return { a.x - b.x, a.y - b.y, a.z - b.z }; }
+    inline XMFLOAT3 operator-(const XMFLOAT3& a) { return { -a.x, -a.y, -a.z }; }
+    inline XMFLOAT3 operator*(const XMFLOAT3& a, float s) { return { a.x * s, a.y * s, a.z * s }; }
+    inline XMFLOAT3 operator*(float s, const XMFLOAT3& a) { return a * s; }
+    inline XMFLOAT3 operator/(const XMFLOAT3& a, float s) { return { a.x / s, a.y / s, a.z / s }; }
+    inline XMFLOAT3& operator+=(XMFLOAT3& a, const XMFLOAT3& b) { a = a + b; return a; }
+    inline XMFLOAT3& operator-=(XMFLOAT3& a, const XMFLOAT3& b) { a = a - b; return a; }
+    inline XMFLOAT3& operator*=(XMFLOAT3& a, float s) { a = a * s; return a; }
+    inline XMFLOAT3& operator/=(XMFLOAT3& a, float s) { a = a / s; return a; }
+
+    // XMFLOAT4
+    inline XMFLOAT4 operator+(const XMFLOAT4& a, const XMFLOAT4& b) { return { a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w }; }
+    inline XMFLOAT4 operator-(const XMFLOAT4& a, const XMFLOAT4& b) { return { a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w }; }
+    inline XMFLOAT4 operator-(const XMFLOAT4& a) { return { -a.x, -a.y, -a.z, -a.w }; }
+    inline XMFLOAT4 operator*(const XMFLOAT4& a, float s) { return { a.x * s, a.y * s, a.z * s, a.w * s }; }
+    inline XMFLOAT4 operator*(float s, const XMFLOAT4& a) { return a * s; }
+    inline XMFLOAT4 operator/(const XMFLOAT4& a, float s) { return { a.x / s, a.y / s, a.z / s, a.w / s }; }
+    inline XMFLOAT4& operator+=(XMFLOAT4& a, const XMFLOAT4& b) { a = a + b; return a; }
+    inline XMFLOAT4& operator-=(XMFLOAT4& a, const XMFLOAT4& b) { a = a - b; return a; }
+    inline XMFLOAT4& operator*=(XMFLOAT4& a, float s) { a = a * s; return a; }
+    inline XMFLOAT4& operator/=(XMFLOAT4& a, float s) { a = a / s; return a; }
 }
 
 // 方向・距離・角度・乱数の計算をまとめたもの。角度はすべて「度」

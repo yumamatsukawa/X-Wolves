@@ -6,13 +6,17 @@
 #include"../Engine/Core/MathUtil.h"
 #include "../Engine/Physics/RigidbodyComponent.h"
 
-GameObject* CreateNpc(Scene& scene, NpcType type, XMFLOAT3 pos)
+GameObject* CreateNpc(Scene& scene, NpcType type, XMFLOAT3 pos, NavGridComponent* nav)
 {
-	GameObject* npc = scene.CreateObject("Npc", "Npc");
-	npc->SetTag(std::string("NPC"));
+	GameObject* npc = scene.CreateObject("NPC", "NPC");
 	npc->transform.position = pos;
 	npc->transform.scale = { 1.0f, 2.0f, 1.0f };
-	npc->AddComponent<NpcController>();
+
+	auto* path = npc->AddComponent<PathFollowComponent>();
+	path->SetPlane(MovePlane::XZ);
+	path->SetNavigation(nav);
+	npc->AddComponent<NpcController>(nav, path);
+
 	auto* meshRenderer = npc->AddComponent<MeshRenderer>(Mesh::CreateCapsule(npc->transform.scale.x / 2, npc->transform.scale.y));
 	meshRenderer->SetIgnoreScale(true);
 	
@@ -42,14 +46,12 @@ GameObject* CreateNpc(Scene& scene, NpcType type, XMFLOAT3 pos)
 		npc->transform.scale.x / 2,
 		npc->transform.scale.y,
 		100.f,
-		100.f,
 		true
 	);
-	// 重力をつける
+	// 重力をつけない
 	rigidbody->SetUseGravity(false);
 	// 回転を停止して転倒を防止する
 	rigidbody->SetFreezeRotation(true);
-	
 	
 	return npc;
 }

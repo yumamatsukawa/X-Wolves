@@ -4,14 +4,11 @@
 #include "../Engine/Core/Scene.h"
 #include "../Engine/Render3D/LightComponent.h"
 #include "../Engine/Network/Network.h"
-#include "../Engine/Core/GameEngine.h"
 #include "../Engine/Physics/Physics.h"
-#include "../Engine/Core/Input.h"
 #include "../Engine/Core/MathUtil.h"
 #include "Match.h"
 #include "MatchInput.h"
-#include <algorithm>
-#include <cmath>
+#include "OniBlindController.h"
 
 void LightController::Init() 
 {
@@ -74,59 +71,28 @@ void LightController::Rotate(float dt)
 
 	float rotateAmount = rotateSpeed * dt;
 
-	//左右回転
-	if (left)
-	{
-		transform.rotate.y -= rotateAmount;
-	}
-	if (right)
-	{
-		transform.rotate.y += rotateAmount;
-	}
-
-	//上下回転
-	if (up)
-	{
-		transform.rotate.x -= rotateAmount;
-	}
-	if (down)
-	{
-		transform.rotate.x += rotateAmount;
-	}
+	//左右上下回転
+	if (left)  transform.rotate.y -= rotateAmount;
+	if (right) transform.rotate.y += rotateAmount;
+	if (up)    transform.rotate.x -= rotateAmount;
+	if (down)  transform.rotate.x += rotateAmount;
 
 	//真上、真下まで回りこまないように制限
-	if (transform.rotate.x < minPitch)
-	{
-		transform.rotate.x = minPitch;
-	}
+	if (transform.rotate.x < minPitch) transform.rotate.x = minPitch;
+	if (transform.rotate.x > maxPitch) transform.rotate.x = maxPitch;
 
-	if (transform.rotate.x > maxPitch)
-	{
-		transform.rotate.x = maxPitch;
-	}
 	//ライトの向きに反映する
 	ApplyDirection();
 
 	CheckOni();
-
-	if (hitOni)
-	{
-		HitOni();
-	}
-
-	UpdateOniBlind(dt);
 }
 
 void LightController::CheckOni()
 {
-	hitOni = false;
-
-	if (!light)
-		return;
+	if (!light) return;
 
 	//ライトの位置
-	if (light->GetLightType() != LightType::Spot)
-		return;
+	if (light->GetLightType() != LightType::Spot) return;
 
 	//ライトの実際の位置,向き,範囲
 	const XMFLOAT3 lightPos = light->GetWorldPosition();
@@ -144,64 +110,23 @@ void LightController::CheckOni()
 
 	for (GameObject* oni : onis)
 	{
-		if (!oni)
-			continue;
+		if (!oni) continue;
 
 		//ライトから鬼へのベクトル
-		XMFLOAT3 toOni =
-		{
-			oni->transform.position.x - lightPos.x,
-			oni->transform.position.y - lightPos.y,
-			oni->transform.position.z - lightPos.z,
-		};
-
+		XMFLOAT3 toOni = oni->transform.position - lightPos;
 
 		toOni = Math::Normalize(toOni);
 
 		//ライト方向と鬼方向の内積
-		const float dot =
-			lightDir.x * toOni.x +
-			lightDir.y * toOni.y +
-			lightDir.z * toOni.z;
+		const float dot = Math::Dot(lightDir, toOni);
 
 		//outerAngleをcosに変換
-		const float outerRadians =
-			DirectX::XMConvertToRadians(
-				light->GetOuterAngle()
-			);
-
-		const float cosOuter =
-			std::cos(outerRadians);
+		const float outerRadians = DirectX::XMConvertToRadians(light->GetOuterAngle());
+		const float cosOuter = std::cos(outerRadians);
 
 		//spotlightの円錐外は対象外
-		if (dot < cosOuter)
-			continue;
+		if (dot < cosOuter) continue;
 
+		if (auto* blind = oni->GetComponent<OniBlindController>()) blind->Blind();
 	}
-}
-
-
-void LightController::HitOni()
-{
-	if (!oniBlind)
-	{
-		oniBlind = true;
-		blindTimer = 0.0f;
-	}
-}
-
-void LightController::UpdateOniBlind(float dt)
-{
-	if (!oniBlind)
-		return;
-
-	blindTimer += dt;
-
-	//３秒経過したら解除
-	if (blindTimer >= blindDuration)
-	{
-		oniBlind = false;
-		blindTimer = 0.0f;
-	}
-
 }

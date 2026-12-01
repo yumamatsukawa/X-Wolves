@@ -5,47 +5,31 @@
 
 #include <vector>
 
-class Scene;
 class GameObject;
-class NpcController;
 class NavGridComponent;
-#define NPC_MAX (10)
+#define MAX_NPC (10)
 
 class NpcManager : public Component
 {
 private:
+    std::vector<GameObject*> NPCList;// NPCの管理リスト
+    NavGridComponent* navigation = nullptr; // 歩ける場所を調べる格子
+    bool spawned = false; // 出現させたか
 
-    // NPCの管理リスト
-    std::vector<GameObject*> NPCList;
+    void SpawnNpcs(); // NPCの生成
+
 public:
+    NpcManager(NavGridComponent* navigation) : navigation{ navigation } {}
 
-    // 初期化
     void Init() override;
-
-    // 更新
     void Update(float dt) override;
 
-    // Navigationの設定
-    void Setup(NavGridComponent* navigation);
+    int GetNpcCount() const;       // NPCの数を取得
+    GameObject* GetNpc(int index); // NPCを取得
 
-    // NPCの数を取得
-    int GetNpcCount() const;
-
-    // NPCを取得
-    GameObject* GetNpc(int index);
-
-    // ダンスイベントを受け取ったときの処理
-    void OnDanceEvent();
-
-    // ジュークボックスイベントを受け取ったときの処理
-    void OnJukeboxEvent();
-
-    // スイッチイベントを受け取ったときの処理
-    void OnSwitchEvent();
-
-    //フリーズするイベントを受け取ったとき
-    void OnFriezeEvent();
-
-    //花火のイベントの処理
-    void OnFireworkEvent();
+    void OnDanceEvent();    // ダンスイベントを受け取ったときの処理
+    void OnJukeboxEvent();  // ジュークボックスイベントを受け取ったときの処理
+    void OnSwitchEvent();   // スイッチイベントを受け取ったときの処理
+    void OnFriezeEvent();   // フリーズするイベントを受け取ったとき
+    void OnFireworkEvent(); // 花火のイベントの処理
 };

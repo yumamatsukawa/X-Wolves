@@ -3,80 +3,66 @@
 #include "NpcController.h"
 #include "Map.h"
 #include "../Engine/Core/Scene.h"
-#include "NPC.h"
+#include "../Engine/Behavior/NavGridComponent.h"
+#include "../Engine/Core/MathUtil.h"
+
+void NpcManager::SpawnNpcs()
+{
+    Scene* scene = GetOwner()->GetScene();
+    auto* ground = scene->FindObject("Ground"); if (!ground) return;
+    XMFLOAT3 size = ground->transform.scale / 2;
+    for (int i = 0; i < MAX_NPC; i++)
+    {
+        // 歩ける場所を探す(最大100回)
+        for (int tryCount = 0; tryCount < 100; tryCount++)
+        {
+            XMFLOAT3 pos{ Math::RandomRange(-size.x, size.x), 1.0f, Math::RandomRange(-size.z, size.z) };
+            if (!navigation->GetGrid().IsWalkable(pos)) continue;
+
+            NpcType type = static_cast<NpcType>(Math::RandomRange(0, static_cast<int>(NpcType::Count) - 1));
+            GameObject* npc = CreateNpc(*scene, type, pos, navigation);
+            NpcController* npcController = npc->GetComponent<NpcController>();
+            npcController->SetRangeOfActivity(size);
+            npcController->SetActionType(ActionType::Motion);
+            NPCList.push_back(npc);
+            break;
+        }
+    }
+}
 
 void NpcManager::Init()
 {
     // ダンスイベント
     EventBus::Get().Subscribe("Dance", [this]() {
         OnDanceEvent();
-        });
+    });
 
     // ジュークボックスイベント
     EventBus::Get().Subscribe("Jukebox", [this]() {
         OnJukeboxEvent();
-        });
+    });
 
     // スイッチイベント
     EventBus::Get().Subscribe("Switch", [this]() {
         OnSwitchEvent();
-        });
+    });
+    
     // フリーズイベント
     EventBus::Get().Subscribe("Frieze", [this]() {
         OnFriezeEvent();
-        });
+    });
+    
     // 花火イベント
     EventBus::Get().Subscribe("Firework", [this]() {
         OnFireworkEvent();
-        });
-
-   
-    Scene* scene = this->GetOwner()->GetScene();
-
-    for (int i = 0; i < NPC_MAX; i++)
-    {
-        XMFLOAT3 pos;
-        NpcController* Controller;
-        float MINMoveX;
-        float MAXMoveX;
-        float MINMoveZ;
-        float MAXMoveZ;
-        while (true)
-        {
-
-            //範囲内でランダム内地を取得するプログラム
-            MINMoveX = -45.0f;
-            MAXMoveX = 45.0f;
-            MINMoveZ = -45.0f;
-            MAXMoveZ = 45.0f;
-            float x = Math::RandomRange(MINMoveX, MAXMoveX);
-            float z = Math::RandomRange(MINMoveZ, MAXMoveZ);
-            //ここに建物の位置とサイズを取得する処理を追加する必要があります。
-            // (建物の判定は未実装。今は位置とサイズを0にして呼んでいる)
-
-            // 目的地が建物と重なっていないかチェック
-            if (Controller->CheckDestination({ x, 0.0f, z }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }))
-            {
-                pos = { x, 0.0f, z };
-                break;
-            }
-        }
-
-        //ランダムにNPCのタイプを決める
-        NpcType type = (NpcType)Math::RandomRange(0, (int)NpcType::Count -1);
-        GameObject* npc = CreateNpc(*scene, type, pos);
-        Controller =npc->GetComponent<NpcController>();
-        //NPCの行動範囲を設定
-        Controller->SetRangeOfActivity(MINMoveX, MAXMoveX, MINMoveZ, MAXMoveZ);
-        // 管理リストに登録
-        NPCList.push_back(npc);
-
-    }
+    });
 }
 
 void NpcManager::Update(float dt)
 {
-
+    if (spawned || !navigation || !navigation->IsBaked()) return;
+    spawned = true;
+    SpawnNpcs();
 }
 
 // NPC数を取得
