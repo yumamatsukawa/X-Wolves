@@ -17,8 +17,18 @@ private:
 
 		NpcType Npctype= NpcType::Ghost;
 
+<<<<<<< Updated upstream
 		// 現在の行動
 		MoveType Movetype= MoveType::Dance;
+=======
+	bool shouldSetDestination = true;    //目的地を設定するかどうか
+	float waitTimer = 0.0f;              // 待機時間のタイマー
+	float speed = 0.0f;                  // 移動速度
+	float prevSpeed = 0.0f;              // 過去の移動速度
+	XMFLOAT4 originalColor{};            // フリーズする前の色
+	bool colorSaved = false;             // 元の色を覚えたか
+	bool showingFrozen = false;          // 今、水色にしているか
+>>>>>>> Stashed changes
 
 		// 移動先
 		XMFLOAT3 Destination;
@@ -40,8 +50,14 @@ private:
 		PathFollowComponent* Path = nullptr;
 
 
+<<<<<<< Updated upstream
 		// 特殊アクションエリア内か
 		bool IsSpecialArea = false;
+=======
+	void NpcSetDestination();            // NPCの次の目的地を設定する処理
+	void NpcRandomAction();              //次の行動をランダムに決める
+	void UpdateFrozenColor(bool frozen); // フリーズ中は水色にする
+>>>>>>> Stashed changes
 
 		//ダンス中か
 		bool isDance = false;

@@ -6,8 +6,18 @@
 #include "../Engine/Physics/RigidbodyComponent.h"
 #include "../Engine/Core/Time.h"
 #include "../Engine/Core/MathUtil.h"
+<<<<<<< Updated upstream
 #include"../Engine/Behavior/PathFollowComponent.h"
 #include"../Engine/Core/EventBus.h"
+=======
+#include "../Engine/Behavior/pathFollowComponent.h"
+#include "../Engine/Core/EventBus.h"
+#include "../Engine/Behavior/NavGridComponent.h"
+#include "OniController.h"
+#include "Match.h"
+#include "../Engine/Network/Network.h"
+#include "../Engine/Render3D/MeshRenderer.h"
+>>>>>>> Stashed changes
 
 std::vector<GameObject*> MissionPoints;
 
@@ -123,8 +133,31 @@ void NpcController::Update(float dt)
 {
     if (Time::IsPaused()) return;
 
+<<<<<<< Updated upstream
 
     for (int NPC_No = 0; NPC_No < npcCount; NPC_No++)
+=======
+    auto* identity = GetOwner()->GetComponent<NetworkIdentityComponent>(); if (!identity) return;
+
+    // フリーズ中の色: ホストが共有の値に書き、全員がそれを見て色を変える(値が変わった時だけ送られる)
+    const std::string frozenKey = Match::GetNpcFrozenKey(identity->GetNetworkId());
+    bool frozen = false;
+    if (identity->HasAuthority())
+    {
+        frozen = (moveType == MoveType::Frieze);
+        Network::SetSharedValue(frozenKey, frozen ? 1 : 0);
+    }
+    else
+    {
+        frozen = Network::GetSharedValue(frozenKey, 0) != 0;
+    }
+    UpdateFrozenColor(frozen);
+
+    // 動きを決めるのはホスト(とオフライン)だけ
+    if (!identity->HasAuthority()) return;
+
+    if (shouldSetDestination)
+>>>>>>> Stashed changes
     {
         //着地確認
         NPC[NPC_No]->IsGrounded = CheckGrounded(NPC[NPC_No]->object);
@@ -595,5 +628,168 @@ bool NpcController::CheckGrounded(GameObject* npc)
         return true;
     }
 
+<<<<<<< Updated upstream
     return false;
+=======
+    // 目的地に到着したか確認
+    if (path->HasArrived())
+    {
+        //花火を撃つプログラム
+
+        //次の行動をランダムに決める
+        NpcRandomAction();
+    }
+}
+
+void NpcController::NpcSwitch()
+
+{
+    // 経路が見つかっているか確認(到着すると経路は消えるので、到着した時は先へ進む)
+    if (!path->HasPath() && !path->HasArrived())
+    {
+        return;
+    }
+
+    // 目的地に到着したか確認
+    if (path->HasArrived())
+    {
+        //停電スイッチを起動させるプログラム
+
+      //次の行動をランダムに決める
+        NpcRandomAction();
+    }
+}
+
+void NpcController::NpcJukebox()
+
+{
+    // 経路が見つかっているか確認(到着すると経路は消えるので、到着した時は先へ進む)
+    if (!path->HasPath() && !path->HasArrived())
+    {
+        return;
+    }
+
+    // 目的地に到着したか確認
+    if (path->HasArrived())
+    {
+        //停電スイッチを起動させるプログラム
+
+       //次の行動をランダムに決める
+        NpcRandomAction();
+    }
+}
+
+void NpcController::SetMoveType(MoveType type)
+{
+    if (type != moveType) prevMoveType = moveType;
+    moveType = type;
+    waitTimer = 0.0f;
+    shouldSetDestination = false;
+    if (type == MoveType::Frieze) path->SetSpeed(0.0f);
+}
+
+void NpcController::SetDestination(XMFLOAT3 pos)
+{
+    destination = pos;
+    path->SetSpeed(WALK_SPEED);
+    prevSpeed = WALK_SPEED;
+    path->SetTargetPosition(pos);
+    shouldSetDestination = false;
+}
+
+void NpcController::SetRangeOfActivity(XMFLOAT3 moveSize)
+{
+    actionData.MINMove.x = -moveSize.x;
+    actionData.MAXMove.x =  moveSize.x;
+    actionData.MINMove.z = -moveSize.z;
+    actionData.MAXMove.z =  moveSize.z;
+}
+
+void NpcController::SetSpeed(float speed)
+{
+    //動かなくするようにするため
+    if (speed == 0)
+    {
+        shouldSetDestination = false;
+    }
+    path->SetSpeed(speed);
+}
+
+//確率で行動を決める関数
+void NpcController::NpcRandomAction()
+{
+
+    // NPCの性格タイプを取得し、配列の添字に変換
+    int personalityIndex = static_cast<int>(actionData.NpcPersonality.ActionType);
+
+    // 性格に対応した行動確率のデータを取得
+    const auto& personality = MoveData[personalityIndex];
+
+    // 0～99の範囲でランダムな数値を取得
+    int random = Math::RandomRange(0, 99);
+
+    // 行動確率を加算していくための変数
+    int totalProbability = 0;
+
+    // 性格に設定されている行動確率を順番に確認
+    for (const auto& action : personality.Probabilities)
+    {
+        // ランダムで発動する行動以外は抽選対象から除外
+        if (action.trigger != ActionTrigger::Random)
+        {
+            continue;
+        }
+
+        // 現在の行動の確率を合計に加算
+        totalProbability += action.probability;
+
+        // ランダム値が現在までの確率の合計より小さい場合
+        // この行動が抽選で選ばれたことになる
+        if (random < totalProbability)
+        {
+            // 待機時間をリセット
+            waitTimer = 0.0f;
+
+            // 抽選で選ばれた行動タイプを設定
+            moveType = action.MoveType;
+
+            // 選ばれた行動に応じて処理を切り替える
+            switch (moveType)
+            {
+            case MoveType::Move: // 移動状態にする
+                shouldSetDestination = true;
+                break;
+            case MoveType::Wait: // 待機行動にする
+                shouldSetDestination = false;
+                break;
+            case MoveType::Dance: // ダンス行動にする
+                shouldSetDestination = false;
+                break;
+            default: // その他の行動の場合は何もしない
+                break;
+            }
+
+            // 行動が決定したので抽選処理を終了
+            break;
+        }
+    }
+}
+
+void NpcController::UpdateFrozenColor(bool frozen)
+{
+    auto* renderer = GetOwner()->GetComponent<MeshRenderer>(); if (!renderer) return;
+
+    // 最初に、元の色を覚えておく
+    if (!colorSaved)
+    {
+        originalColor = renderer->GetColor();
+        colorSaved = true;
+    }
+
+    if (frozen == showingFrozen) return;
+    showingFrozen = frozen;
+
+    if (frozen) renderer->SetColor(0.0f, 1.0f, 1.0f, 1.0f);
+    else renderer->SetColor(originalColor.x, originalColor.y, originalColor.z, originalColor.w);
+>>>>>>> Stashed changes
 }

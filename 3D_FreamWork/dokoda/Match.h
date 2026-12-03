@@ -9,8 +9,15 @@ namespace Match
 	static constexpr int LOBBY_SCENE_ID = 1;   // Network に教えるシーンの番号
 	static constexpr int GAME_SCENE_ID = 2;
 
+<<<<<<< Updated upstream
 	static constexpr int RUNNER_PREFAB_ID = 1; // Network::Spawn で使うプレハブの番号(逃走者)
 	static constexpr int ONI_PREFAB_ID = 2;    // 同じく(鬼)
+=======
+	static constexpr int RUNNER_PREFAB_ID = 1;    // Network::Spawn で使うプレハブの番号 (逃走者)
+	static constexpr int ONI_PREFAB_ID = 2;       //                 同じく              (鬼)
+	static constexpr int MISSION_PREFAB_ID = 100; //                 同じく              (ミッション地点。この番号+ミッションId で 100〜109 を使う)
+	static constexpr int NPC_PREFAB_ID = 200;     //                 同じく              (NPC。この番号+NpcType で 200〜204 を使う)
+>>>>>>> Stashed changes
 
 	static constexpr const char* ONI_INDEX_KEY   = "OniIndex";   // 共有の値: 鬼にするプレイヤー番号
 	static constexpr const char* ONI_STUNNED_KEY = "OniStunned"; // 共有の値: 鬼が操作できない残り秒数(0なら操作できる)
@@ -23,6 +30,8 @@ namespace Match
 
 	// 共有の値の名前: そのミッションの状態(MissionProgress)
 	inline std::string GetMissionStateKey(int missionId) { return "Mission" + std::to_string(missionId); }
+	// 共有の値の名前: そのNPCがフリーズ中か(1=中)
+	inline std::string GetNpcFrozenKey(int networkId) { return "NpcFrozen" + std::to_string(networkId); }
 
 	extern bool offline;      // 1人で遊ぶか(falseはLAN通信)
 	extern bool offlineAsOni; // 1人で遊ぶ時に鬼で遊ぶか(falseは逃走者)

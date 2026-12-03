@@ -7,6 +7,7 @@
 #include <utility>
 #include <algorithm>
 #include <PxPhysicsAPI.h>
+#include <map>
 
 using namespace physx;
 
@@ -34,7 +35,7 @@ namespace {
                 //   スイープ(掃引)ベースの判定も併用して貫通を防ぐ
                 | PxPairFlag::eDETECT_CCD_CONTACT;
         }
-        return PxFilterFlag::eDEFAULT;
+        return PxFilterFlag::eCALLBACK;
     }
 
     // PxRigidDynamicがキネマティックかどうか(静的PxRigidStaticはfalseになる)
@@ -48,6 +49,50 @@ namespace {
         PxRigidDynamic* dynamic = actor->is<PxRigidDynamic>();
         return dynamic && !(dynamic->getRigidBodyFlags() & PxRigidBodyFlag::eKINEMATIC);
     }
+
+    // タグの組み合わせごとの当たり方(指定が無い組み合わせはCollide)
+    std::map<std::pair<std::string, std::string>, TagCollision> gTagRules;
+
+    // 順番が違っても同じキーになるように、小さい方を先にする
+    std::pair<std::string, std::string> MakeTagKey(const std::string& a, const std::string& b) {
+        return (a < b) ? std::make_pair(a, b) : std::make_pair(b, a);
+    }
+
+    TagCollision GetTagCollision(const GameObject* a, const GameObject* b) {
+        auto found = gTagRules.find(MakeTagKey(a->GetTag(), b->GetTag()));
+        return (found != gTagRules.end()) ? found->second : TagCollision::Collide;
+    }
+
+    // 新しく近づいた組み合わせごとに呼ばれ、タグを見て当たり方を決める
+    class TagFilterCallback : public PxSimulationFilterCallback {
+    public:
+        PxFilterFlags pairFound(PxU32,
+            PxFilterObjectAttributes, PxFilterData, const PxActor* a0, const PxShape*,
+            PxFilterObjectAttributes, PxFilterData, const PxActor* a1, const PxShape*,
+            PxPairFlags& pairFlags) override {
+            const Collider2D* col0 = static_cast<const Collider2D*>(a0->userData);
+            const Collider2D* col1 = static_cast<const Collider2D*>(a1->userData);
+            if (!col0 || !col1) return PxFilterFlag::eDEFAULT;
+
+            TagCollision type = GetTagCollision(col0->owner, col1->owner);
+            if (type == TagCollision::Ignore) return PxFilterFlag::eSUPPRESS;
+
+            // トリガーの組み合わせは元々すり抜けるので、そのままでよい
+            bool trigger = (pairFlags & PxPairFlag::eTRIGGER_DEFAULT) == PxPairFlags(PxPairFlag::eTRIGGER_DEFAULT);
+            if (type == TagCollision::PassThrough && !trigger) {
+                // 調べて知らせるが、押し返さない(eSOLVE_CONTACTを付けない)
+                pairFlags = PxPairFlag::eDETECT_DISCRETE_CONTACT
+                    | PxPairFlag::eNOTIFY_TOUCH_FOUND
+                    | PxPairFlag::eNOTIFY_TOUCH_LOST;
+            }
+            return PxFilterFlag::eDEFAULT;
+        }
+
+        void pairLost(PxU32, PxFilterObjectAttributes, PxFilterData,
+            PxFilterObjectAttributes, PxFilterData, bool) override {
+        }
+        bool statusChange(PxU32&, PxPairFlags&, PxFilterFlags&) override { return false; }
+    };
 
     // ─── トリガーの「重なっている間」(OnTriggerStay) ─────────────
     // ★ PhysX 4.1はトリガーの「重なっている間」の通知を出さないので、Enterで組み合わせを覚えて、
@@ -130,6 +175,26 @@ namespace {
             Collider2D* colA = static_cast<Collider2D*>(actorA->userData);
             Collider2D* colB = static_cast<Collider2D*>(actorB->userData);
             if (!colA || !colB) return;
+
+            // すり抜ける組み合わせ: 押し戻さず、トリガーと同じ通知にする
+            if (GetTagCollision(colA->owner, colB->owner) == TagCollision::PassThrough) {
+                for (PxU32 i = 0; i < nbPairs; i++) {
+                    if (pairs[i].flags & (PxContactPairFlag::eREMOVED_SHAPE_0 | PxContactPairFlag::eREMOVED_SHAPE_1)) continue;
+                    if (pairs[i].events & PxPairFlag::eNOTIFY_TOUCH_FOUND) {
+                        // Stayは、覚えておけば既存のCallTriggerStay()が呼んでくれる
+                        if (IsWorkingObject(colA->owner) && IsWorkingObject(colB->owner)) RememberTriggerPair(actorA, actorB);
+                        colA->owner->OnTriggerEnter(colB);
+                        colB->owner->OnTriggerEnter(colA);
+                    }
+                    else if (pairs[i].events & PxPairFlag::eNOTIFY_TOUCH_LOST) {
+                        auto found = FindTriggerPair(actorA, actorB);
+                        if (found != gTriggerPairs.end()) gTriggerPairs.erase(found);
+                        colA->owner->OnTriggerExit(colB);
+                        colB->owner->OnTriggerExit(colA);
+                    }
+                }
+                return;
+            }
 
             bool kinA = IsKinematic(actorA);
             bool kinB = IsKinematic(actorB);
@@ -332,6 +397,7 @@ namespace Physics {
     static PxMaterial* gDefaultMaterial = nullptr;
     static PxCooking* gCooking = nullptr;   // 初めてGetCooking()が呼ばれた時に作る
     static SimulationEventCallback gEventCallback;
+    static TagFilterCallback gFilterCallback;
     static std::vector<std::pair<PxRigidActor*, bool>> gPendingSceneChanges;  // {アクター, true=追加/false=削除}
     static std::vector<PendingForce> gPendingForces;  // コールバックの中で呼ばれたApplyForce(fetchResultsの後で加える)
     static bool gFetchingResults = false;             // fetchResults()の途中(= onContact/onTriggerのコールバックの中)か
@@ -357,7 +423,9 @@ namespace Physics {
         gDispatcher = PxDefaultCpuDispatcherCreate(2);
         sceneDesc.cpuDispatcher = gDispatcher;
         sceneDesc.filterShader = CollisionFilterShader;
+        sceneDesc.filterCallback = &gFilterCallback;
         sceneDesc.simulationEventCallback = &gEventCallback;
+        sceneDesc.kineKineFilteringMode = PxPairFilteringMode::eKEEP;
         // ★ CCD(連続衝突判定)をシーン全体で使えるようにする(RigidbodyComponent.cppでDynamic
         //   アクターごとに有効化している)。これが無いと、各アクターのCCDフラグが無視される
         sceneDesc.flags |= PxSceneFlag::eENABLE_CCD;
@@ -371,6 +439,10 @@ namespace Physics {
         if (!gDefaultMaterial) { OutputDebugStringA("★ Physics: createMaterial 失敗\n"); return false; }
 
         return true;
+    }
+
+    void SetTagCollision(const std::string& tagA, const std::string& tagB, TagCollision type) {
+        gTagRules[MakeTagKey(tagA, tagB)] = type;
     }
 
     void Update(float dt) {

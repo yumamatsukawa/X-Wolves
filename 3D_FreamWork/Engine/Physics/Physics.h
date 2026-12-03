@@ -36,12 +36,22 @@ enum class QueryTriggers {
     Include     // トリガーも探す(アイテムやゴールのような、トリガーそのものを探す時)
 };
 
+// タグの組み合わせごとの当たり方
+enum class TagCollision {
+    Collide,      // 普通に当たる(既定)
+    PassThrough,  // すり抜けるが、OnTriggerEnter/Stay/Exitは呼ぶ
+    Ignore        // 完全に無視する
+};
+
 // PhysXの初期化・シミュレーション更新・終了を管理するシングルトン的な窓口。
 // Image/Audio/Textなどと同じ、名前空間+staticなグローバル状態というこのエンジンの流儀に合わせている。
 namespace Physics {
     bool Init();
     void Update(float dt);
     void Uninit();
+
+    // タグの組み合わせの当たり方を指定する(順番は逆でもよい)。ゲーム全体で共通
+    void SetTagCollision(const std::string& tagA, const std::string& tagB, TagCollision type);
 
     // RigidbodyComponentなど、PxRigidActorを直接作りたい側から使う
     physx::PxPhysics* GetPhysics();

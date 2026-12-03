@@ -48,8 +48,8 @@ void GameScene::Init()
     CreateNetMatch(*this);   // 鬼と逃走者はここから出現する
     auto* navigation = CreateNavigation(*this);
 
-    // NPCは1人で遊ぶ時だけ(通信では、まだ同期していないので出さない)
-    if (Match::offline) CreateNpcSpawner(*this, navigation->GetComponent<NavGridComponent>());
+    // NPCを動かす管理役は、ホストと1人で遊ぶ時だけ(参加者の画面には、Network が出してくれる)
+    if (Match::IsAuthority()) CreateNpcSpawner(*this, navigation->GetComponent<NavGridComponent>());
 
     if (manager) CreateMatchState(*this, manager);   // 残り時間などを全員に知らせる
     CreateMatchHud(*this);                           // 画面表示は各PCで作る

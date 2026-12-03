@@ -1,6 +1,12 @@
 #pragma once
 class Scene;
 class GameObject;
+<<<<<<< Updated upstream
+=======
+class NavGridComponent;
+struct NetworkSpawnInfo;
+
+>>>>>>> Stashed changes
 #include <DirectXMath.h>
 using namespace DirectX;
 enum class NpcType
@@ -55,4 +61,12 @@ struct NpcAction
     XMFLOAT3 MAXMove;//NPCの移動範囲の最大値を保持する変数
     XMFLOAT3 MINMove;//NPCの移動範囲の最小値を保持する変数
 };
+<<<<<<< Updated upstream
 GameObject* CreateNpc(Scene& scene, NpcType type, XMFLOAT3 pos);
+=======
+
+// NPCを作る(Network::Spawn の工場関数。種類は prefabId - NPC_PREFAB_ID で決まる)
+GameObject* CreateNpc(Scene& scene, const NetworkSpawnInfo& info);
+// NPCのプレハブを登録する(ホストもクライアントも呼ぶ)
+void RegisterNpcPrefabs();
+>>>>>>> Stashed changes
