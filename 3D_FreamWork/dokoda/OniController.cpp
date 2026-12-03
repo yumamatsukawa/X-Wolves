@@ -10,6 +10,8 @@
 #include "../Engine/Physics/RigidbodyComponent.h"
 #include <cmath>
 
+#include "NpcController.h"
+
 namespace
 {
 	// すり抜ける当たり判定でも、GetLookTarget()の判定で返すタグ
@@ -59,6 +61,22 @@ void OniController::Update(float dt)
 		hasWheelCount = true;
 	}
 
+	// 向きを全員に知らせる(目くらましの板を同じ向きに出すため)
+	const int owner = identity->GetOwnerPlayerIndex();
+	Network::SetSharedValue(Match::GetOniYawKey(owner), static_cast<int>(std::lround(XMConvertToDegrees(yaw))));
+	Network::SetSharedValue(Match::GetOniPitchKey(owner), static_cast<int>(std::lround(XMConvertToDegrees(pitch))));
+
+	// 特殊能力 (フリーズ) のクールタイム
+	if (freezeCooldown > 0.0f)
+	{
+		freezeCooldown -= dt;
+
+		if (freezeCooldown < 0.0f)
+		{
+			freezeCooldown = 0.0f;
+		}
+	}
+
 	if (IsStunned())
 	{
 		// 5秒間操作不可
@@ -68,6 +86,11 @@ void OniController::Update(float dt)
 		zoomVelocity = {};
 		rigidbody->SetVelocity({ 0.0f, 0.0f, 0.0f });
 		return;
+	}
+	else if (input.WasButtonPressed(MatchInput::BUTTON_ABILITY) && freezeCooldown <= 0.0f)
+	{
+		// 特殊能力 (フリーズ)
+		FreezeNpc();
 	}
 	else if (input.WasButtonPressed(MatchInput::BUTTON_CLICK))
 	{
@@ -155,4 +178,58 @@ GameObject* OniController::GetLookTarget() const
 	}
 
 	return nearest.object;
+}
+
+void OniController::FreezeNpc()
+{
+	auto* oni = GetOwner();
+	if (oni == nullptr) return;
+
+	const DirectX::XMFLOAT3 origin = oni->transform.position;
+	const DirectX::XMFLOAT3 lookDirection = GetLookDirection();
+
+	RaycastHit hit{};
+
+	// 視点方向へRayを飛ばす
+	const bool isHit = Physics::Raycast(
+		origin,
+		lookDirection,
+		LOOK_RANGE,
+		hit,
+		oni
+	);
+
+	// 何にもHitしなかった場合は処理しない
+	if (!isHit) return;
+
+	// Rayの着地点からSphereの判定をとる
+	const auto npcs = Physics::OverlapSphere(
+		hit.point,
+		FREEZE_RANGE,
+		"NPC",
+		QueryTriggers::Include
+	);
+
+	// NPCをフリーズさせられたか
+	bool freezeNpc = false;
+
+	for (auto* npc : npcs)
+	{
+		if (npc == nullptr) continue;
+
+		// HitしたNPCのComponentを取得
+		NpcController* npcController = npc->GetComponent<NpcController>();
+		if (npcController == nullptr) continue;
+
+		// フリーズ関数を呼び出す
+		npcController->SetMoveType(MoveType::Frieze);
+
+		freezeNpc = true;
+	}
+
+	// NPCをフリーズさせられた場合はクールタイムを始める
+	if (freezeNpc)
+	{
+		freezeCooldown = FREEZE_COOLDOWN;
+	}
 }

@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "../Engine/Core/Component.h"
 #include "../Engine/Core/Timer.h"
+#include "OniCameraController.h"
 
 // 鬼を入力どおりに動かし、画面中央の判定をする(ホストとオフラインだけ働く)
 class OniController : public Component
@@ -13,6 +14,11 @@ private:
 	static constexpr float ZOOM_SPEED = 8.0f;       // 目標の位置に近づく速さ
 	static constexpr float LOOK_RANGE = 200.0f;     // 画面中央の判定が届く距離
 	static constexpr float STUN_DURATION = 5.0f;    // NPCを右クリックした時に、操作できなくなる秒数
+	
+	// 特殊能力 (フリーズ)
+	static constexpr float FREEZE_RANGE = 5.0f;		// 能力の範囲 (半径)
+	static constexpr float FREEZE_COOLDOWN = 30.0f;	// 能力のクールタイム (30秒)
+	float freezeCooldown = 0.0f;	// 実際のクールタイム
 
 	XMFLOAT3 zoomRemaining = {}; // 拡大縮小で、これから進む分
 	XMFLOAT3 zoomVelocity = {};  // 前のフレームに出した拡大縮小の速度
@@ -31,4 +37,8 @@ public:
 	bool IsStunned() const { return !stunTimer.IsFinished(); }
 	// 画面中央に映っているオブジェクト（無ければnullptr）
 	GameObject* GetLookTarget() const;
+	XMFLOAT3 GetLookDirection() const { return OniCameraController::MakeLookDirection(yaw, pitch); }
+
+private:
+	void FreezeNpc();	// 特殊能力 (フリーズ) の発動
 };

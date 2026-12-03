@@ -1,18 +1,25 @@
-﻿#include"LightController.h"
-#include"../Engine/Core/Component.h"
-#include"../Engine/Render3D/LightComponent.h"
-#include"Match.h"
-#include"MatchInput.h"
-#include"../Engine/Core/GameObject.h"
-#include"../Engine/Core/Scene.h"
-#include"../Engine/Network/Network.h"
-#include "../Engine/Core/GameEngine.h"
-#include<algorithm>
-#include<cmath>
+﻿#include "LightController.h"
+#include "../Engine/Core/Component.h"
+#include "../Engine/Core/GameObject.h"
+#include "../Engine/Core/Scene.h"
+#include "../Engine/Render3D/LightComponent.h"
+#include "../Engine/Network/Network.h"
+#include "../Engine/Physics/Physics.h"
+#include "../Engine/Core/MathUtil.h"
+#include "Match.h"
+#include "MatchInput.h"
+#include "OniBlindController.h"
 
 void LightController::Init() 
 {
 	light = GetOwner()->GetComponent<LightComponent>();
+	
+	if (!light)
+		return;
+
+	//射程
+	light->SetRange(1000.0f);
+	
 	ApplyDirection();
 }
 
@@ -26,7 +33,9 @@ void LightController::ApplyDirection()
 	const float yaw = DirectX::XMConvertToRadians(transform.rotate.y);
 	const float cosPitch = std::cos(pitch);
 
-	light->SetDirection({ std::sin(yaw) * cosPitch, -std::sin(pitch), std::cos(yaw) * cosPitch });
+	light->SetDirection({ std::sin(yaw) * cosPitch,
+						 -std::sin(pitch),
+						  std::cos(yaw) * cosPitch });
 }
 
 void LightController::Update(float dt) 
@@ -62,34 +71,62 @@ void LightController::Rotate(float dt)
 
 	float rotateAmount = rotateSpeed * dt;
 
-	//左右回転
-	if (left)
-	{
-		transform.rotate.y -= rotateAmount;
-	}
-	if (right)
-	{
-		transform.rotate.y += rotateAmount;
-	}
-
-	//上下回転
-	if (up)
-	{
-		transform.rotate.x -= rotateAmount;
-	}
-	if (down)
-	{
-		transform.rotate.x += rotateAmount;
-	}
+	//左右上下回転
+	if (left)  transform.rotate.y -= rotateAmount;
+	if (right) transform.rotate.y += rotateAmount;
+	if (up)    transform.rotate.x -= rotateAmount;
+	if (down)  transform.rotate.x += rotateAmount;
 
 	//真上、真下まで回りこまないように制限
-	if (transform.rotate.x < minPitch)
-	{
-		transform.rotate.x = minPitch;
-	}
+	if (transform.rotate.x < minPitch) transform.rotate.x = minPitch;
+	if (transform.rotate.x > maxPitch) transform.rotate.x = maxPitch;
 
-	if (transform.rotate.x > maxPitch)
+	//ライトの向きに反映する
+	ApplyDirection();
+
+	CheckOni();
+}
+
+void LightController::CheckOni()
+{
+	if (!light) return;
+
+	//ライトの位置
+	if (light->GetLightType() != LightType::Spot) return;
+
+	//ライトの実際の位置,向き,範囲
+	const XMFLOAT3 lightPos = light->GetWorldPosition();
+	const XMFLOAT3 lightDir = light->GetWorldDirection();
+	const float range = light->GetRange();
+
+	//ライトの範囲内にいる鬼を取得
+	std::vector<GameObject*> onis =
+		Physics::OverlapSphere(
+			lightPos,
+			range,
+			"Oni",
+			QueryTriggers::Include
+		);
+
+	for (GameObject* oni : onis)
 	{
-		transform.rotate.x = maxPitch;
+		if (!oni) continue;
+
+		//ライトから鬼へのベクトル
+		XMFLOAT3 toOni = oni->transform.position - lightPos;
+
+		toOni = Math::Normalize(toOni);
+
+		//ライト方向と鬼方向の内積
+		const float dot = Math::Dot(lightDir, toOni);
+
+		//outerAngleをcosに変換
+		const float outerRadians = DirectX::XMConvertToRadians(light->GetOuterAngle());
+		const float cosOuter = std::cos(outerRadians);
+
+		//spotlightの円錐外は対象外
+		if (dot < cosOuter) continue;
+
+		if (auto* blind = oni->GetComponent<OniBlindController>()) blind->Blind();
 	}
 }

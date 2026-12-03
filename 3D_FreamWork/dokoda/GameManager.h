@@ -1,68 +1,73 @@
-#pragma once
+ï»¿#pragma once
 
 #include "../Engine/Core/Component.h"
-
-class MissionManager;
 
 class GameManager : public Component 
 {
 public:
-	// ƒQ[ƒ€‚Ìó‘Ô
+	// ã‚²ãƒ¼ãƒ ã®çŠ¶æ…‹
 	enum class GameState
 	{
-		Ready,		// ƒQ[ƒ€ŠJn‘O
-		Playing,	// ƒQ[ƒ€’†
-		Result		// ƒŠƒUƒ‹ƒg
+		Ready,		// ã‚²ãƒ¼ãƒ é–‹å§‹å‰
+		Playing,	// ã‚²ãƒ¼ãƒ ä¸­
+		Result		// ãƒªã‚¶ãƒ«ãƒˆ
 	};
 
-	// ƒQ[ƒ€Œ‹‰Ê
+	// ã‚²ãƒ¼ãƒ çµæœ
 	enum class GameResult
 	{
-		None,		// Ÿ”s‚ªŒˆ‚Ü‚Á‚Ä‚¢‚È‚¢
-		OniWin,		// ‹SŸ—˜
-		RunnerWin,	// “¦‘–ÒŸ—˜
-		Draw		// ˆø‚«•ª‚¯
+		None,		// å‹æ•—ãŒæ±ºã¾ã£ã¦ã„ãªã„
+		OniWin,		// é¬¼å‹åˆ©
+		RunnerWin,	// é€ƒèµ°è€…å‹åˆ©
+		Draw		// å¼•ãåˆ†ã‘
 	};
 
 private:
-	// ƒQ[ƒ€ŠÔ
-	GameState gameState = GameState::Ready;		// Œ»İ‚ÌƒQ[ƒ€‚Ìó‘Ô
-	GameResult gameResult = GameResult::None;	// Œ»İ‚ÌƒQ[ƒ€Œ‹‰Ê
-	static constexpr float TIME_LIMIT = 300.0f;	// §ŒÀŠÔ (5•ª)
-	float remainingTime = TIME_LIMIT;			// ÀÛ‚Ìc‚èŠÔ
+	// ã‚²ãƒ¼ãƒ æ™‚é–“
+	static constexpr float TIME_LIMIT = 300.0f;	// åˆ¶é™æ™‚é–“ (5åˆ†)
+	static constexpr float EVENT_TRIGGER_TIME = 120.0f;	// ã‚¤ãƒ™ãƒ³ãƒˆç™ºç”Ÿã™ã‚‹æ®‹ã‚Šæ™‚é–“(2åˆ†)
+	float remainingTime = TIME_LIMIT;			// å®Ÿéš›ã®æ®‹ã‚Šæ™‚é–“
 
-	// ƒvƒŒƒCƒ„[l”
-	static constexpr int INITIAL_RUNNER_COUNT = 3;	// ‰Šú“¦‘–Òl”
-	static constexpr int INITIAL_ONI_COUNT = 1;		// ‰Šú‹Sl”
-	int runnerCount = INITIAL_RUNNER_COUNT;	// Œ»İ‚Ì“¦‘–Òl”
-	int oniCount = INITIAL_ONI_COUNT;		// Œ»İ‚Ì‹Sl”
+	// ã‚²ãƒ¼ãƒ çŠ¶æ…‹
+	GameState gameState = GameState::Ready;		// ç¾åœ¨ã®ã‚²ãƒ¼ãƒ ã®çŠ¶æ…‹
+	GameResult gameResult = GameResult::None;	// ç¾åœ¨ã®ã‚²ãƒ¼ãƒ çµæœ
+	bool enoughMissionsCompleted = false;	// Missionã‚’7å€‹ä»¥ä¸Šé”æˆã—ãŸã‹
+	bool allMissionsCompleted = false;		// Missionã‚’10å€‹ã™ã¹ã¦é”æˆã—ãŸã‹
+	bool eventDecided = false;				// ã™ã§ã«Eventã‚’åˆ¤å®šã—ãŸã‹
+
+	// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼äººæ•°
+	static constexpr int INITIAL_RUNNER_COUNT = 3;	// åˆæœŸé€ƒèµ°è€…äººæ•°
+	static constexpr int INITIAL_ONI_COUNT = 1;		// åˆæœŸé¬¼äººæ•°
+	int runnerCount = INITIAL_RUNNER_COUNT;	// ç¾åœ¨ã®é€ƒèµ°è€…äººæ•°
+	int oniCount = INITIAL_ONI_COUNT;		// ç¾åœ¨ã®é¬¼äººæ•°
 
 public:
 	void Init() override;
 	void Update(float dt) override;
 	void Uninit() override;
 
-	// ƒ}ƒbƒ`ŠJn
+	// ãƒãƒƒãƒé–‹å§‹
 	void StartGame();
 
-	// ó‘Ô‚ÌƒŠƒZƒbƒg
+	// çŠ¶æ…‹ã®ãƒªã‚»ãƒƒãƒˆ
 	void Reset();
 
-	// ƒQ[ƒ€I—¹
+	// ã‚²ãƒ¼ãƒ çµ‚äº†
 	void FinishGame(GameResult result);
 
-	// “¦‘–Ò‚ª•ß‚Ü‚èA‹S‚É‚È‚Á‚½‚Æ‚«‚Ìl”•ÏX
+	// é€ƒèµ°è€…ãŒæ•ã¾ã‚Šã€é¬¼ã«ãªã£ãŸã¨ãã®äººæ•°å¤‰æ›´
 	bool ChangeRunnerToOni();
 
-	// ‘¼‚ÌƒIƒuƒWƒFƒNƒg‚©‚çQÆ‚·‚é‰Â”\«‚ª‚ ‚éŠÖ”
-	GameState GetState() const { return gameState; }			// Œ»İ‚ÌƒQ[ƒ€‚Ìó‘Ô‚ğæ“¾
-	GameResult GetResult() const { return gameResult;}			// Œ»İ‚ÌƒQ[ƒ€Œ‹‰Ê‚ğæ“¾
-	float GetRemainingTime() const { return remainingTime; }	// Œ»İ‚Ìc‚èŠÔ‚ğæ“¾
-	int GetRunnerCount() const { return runnerCount; }			// Œ»İ‚Ì“¦‘–Ò”‚ğæ“¾
-	int GetOniCount() const { return oniCount; }				// Œ»İ‚Ì‹S‚Ìl”‚ğæ“¾
+	// ä»–ã®ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã‹ã‚‰å‚ç…§ã™ã‚‹å¯èƒ½æ€§ãŒã‚ã‚‹é–¢æ•°
+	GameState GetState() const { return gameState; }			// ç¾åœ¨ã®ã‚²ãƒ¼ãƒ ã®çŠ¶æ…‹ã‚’å–å¾—
+	GameResult GetResult() const { return gameResult;}			// ç¾åœ¨ã®ã‚²ãƒ¼ãƒ çµæœã‚’å–å¾—
+	float GetRemainingTime() const { return remainingTime; }	// ç¾åœ¨ã®æ®‹ã‚Šæ™‚é–“ã‚’å–å¾—
 
 private:
-	void CheckGameResult(const MissionManager* missionManager);		// Œ»İ‚ÌƒQ[ƒ€‚ÌŸ”s‚ğŠm”F
-	void CheckTimeUpResult(const MissionManager* missionManager);	// ŠÔØ‚ê‚Ì‚Æ‚«‚ÌŸ”s‚ğŠm”F
+	void SubscribeMissionEvents();									// MissionManagerã‹ã‚‰ã®é€šçŸ¥ã‚’EventBusã¸ç™»éŒ²
+	void CheckGameResult();		// ç¾åœ¨ã®ã‚²ãƒ¼ãƒ ã®å‹æ•—ã‚’ç¢ºèª
+	void CheckTimeUpResult();	// æ™‚é–“åˆ‡ã‚Œã®ã¨ãã®å‹æ•—ã‚’ç¢ºèª
+	void CheckEventTrigger();										// Eventç™ºç”Ÿæ¡ä»¶ã‚’ç¢ºèª
+	void DecideAndPublishEvent();									// ç¾åœ¨ã®äººæ•°ã‹ã‚‰Eventã‚’é¸ã³ã€EventBusã¸é€šçŸ¥
 };
 

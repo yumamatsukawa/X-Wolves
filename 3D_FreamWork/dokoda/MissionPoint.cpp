@@ -1,15 +1,21 @@
 ﻿#include"MissionPoint.h"
 #include "../Engine/Core/Scene.h"
 #include "../Engine/Core/GameObject.h"
-#include "../Engine/Data/Csv.h"
+#include "../Engine/Network/Network.h"
 #include "../Engine/Render3D/MeshRenderer.h"
 #include "MissionComponent.h"
+#include "Match.h"
+#include "MatchInput.h"
 
-GameObject* CreateMissionPoint(Scene& scene, int missionId, MissionManager* manager)
+GameObject* CreateMissionPoint(Scene& scene, const NetworkSpawnInfo& info)
 {
 	GameObject* mp = scene.CreateObject("MissionPoint", "MissionPoint");
+	mp->transform.position = info.position;
 
-	auto* mission = mp->AddComponent<MissionComponent>(missionId, manager);
+	// 同期の印(持ち主はいない)。動かないので、位置の同期は付けない
+	mp->AddComponent<NetworkIdentityComponent>();
+
+	auto* mission = mp->AddComponent<MissionComponent>(info.prefabId - Match::MISSION_PREFAB_ID);
 
 	// 見た目: 反応する範囲の大きさの平たい円盤(暗い画面でも見えるように、光の影響を受けない。色は状態で変わる)
 	const float diameter = mission->GetRadius() * 2.0f;
@@ -20,11 +26,10 @@ GameObject* CreateMissionPoint(Scene& scene, int missionId, MissionManager* mana
 	return mp;
 }
 
-void CreateMissionPoints(Scene& scene, MissionManager* manager)
+void RegisterMissionPointPrefabs()
 {
-	const Csv table = Csv::Load(L"Assets/Data/Missions.csv");
-	for (int row = 0; row < table.GetRowCount(); row++)
+	for (int missionId = 0; missionId < MatchInput::MISSION_INPUT_COUNT; missionId++)
 	{
-		CreateMissionPoint(scene, table.GetInt(row, "Id", -1), manager);
+		Network::RegisterPrefab(Match::MISSION_PREFAB_ID + missionId, CreateMissionPoint);
 	}
 }

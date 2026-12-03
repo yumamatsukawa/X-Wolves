@@ -1,27 +1,35 @@
-#pragma once
+ï»¿#pragma once
 
 #include "../Engine/Core/Component.h"
 
 #include <array>
 
+class GameObject;
+
 class MissionManager : public Component
 {
-public:
-	using MissionID = int;
-
+private:
+	// Missionã®çŠ¶æ…‹
 	struct MissionState
 	{
-		MissionID id;
-		bool isCompleted;
+		int missionID = -1;		// CSVä¸Šã®Mission ID
+		bool isCompleted = false;	// ã‚¯ãƒªã‚¢æ¸ˆã¿ã‹
 	};
 
-private:
-	// ƒ~ƒbƒVƒ‡ƒ“”
-	static constexpr int MISSION_COUNT = 10;	
-	static constexpr int CLEAR_COUNT = 7;
+	// ãƒŸãƒƒã‚·ãƒ§ãƒ³æ•°
+	static constexpr int MISSION_COUNT = 10;	// Missionç·æ•°
+	static constexpr int CLEAR_COUNT = 7;		// ã‚¯ãƒªã‚¢ã«å¿…è¦ãªã‚¯ãƒªã‚¢æ•°
 
-	// Œ»İ‘I‘ğ‚³‚ê‚Ä‚¢‚éƒ~ƒbƒVƒ‡ƒ“
+	// missionPointé…åˆ—
+	std::array<GameObject*, MISSION_COUNT> missionPoints{};
+	bool missionPointsSpawned = false;			// missionPointã‚’ç”Ÿæˆæ¸ˆã¿ã‹
+
+	// å„ãƒŸãƒƒã‚·ãƒ§ãƒ³ã®çŠ¶æ…‹
 	std::array<MissionState, MISSION_COUNT> missions{};
+
+	// Missionã®é”æˆã®é€šçŸ¥çŠ¶æ³
+	bool enoughCompletionNotified = false;		// 7å€‹é”æˆã‚’é€šçŸ¥æ¸ˆã¿ã‹
+	bool allCompletionNotified = false;			// 10å€‹é”æˆã‚’é€šçŸ¥æ¸ˆã¿ã‹
 
 public:
 	void Init() override;
@@ -30,17 +38,12 @@ public:
 	
 	void Reset();
 
-	bool CompleteMission(MissionID missionID);		// ƒ~ƒbƒVƒ‡ƒ“‚ğƒNƒŠƒAó‘Ô‚É‚·‚é (‚Å‚«‚È‚¢ê‡‚Ífalse)
-	bool HasMission(MissionID missionID) const;		// ƒ~ƒbƒVƒ‡ƒ“‚ª‘¶İ‚·‚é‚©ƒ`ƒFƒbƒN
-	bool IsMissionCompleted(MissionID missionID) const;	// ƒ~ƒbƒVƒ‡ƒ“‚ªƒNƒŠƒAÏ‚İ‚©ƒ`ƒFƒbƒN
-	int GetCompletedMissionCount() const;			// ƒNƒŠƒAÏ‚İ‚Ìƒ~ƒbƒVƒ‡ƒ“‘”‚ğæ“¾	
-	int GetRemainingMissionCount() const;			// c‚Á‚Ä‚¢‚éƒ~ƒbƒVƒ‡ƒ“”‚ğæ“¾
-
-	int GetMissionCount() const { return MISSION_COUNT; }	// ƒ~ƒbƒVƒ‡ƒ“‘”
-
-	bool AreEnoughMissionCompleted() const;			// 7ŒÂˆÈã‚Ìƒ~ƒbƒVƒ‡ƒ“‚ªƒNƒŠƒA‚³‚ê‚Ä‚¢‚é‚©
-	bool AreAllMissionCompleted() const;			// ‘S‚Ä‚Ìƒ~ƒbƒVƒ‡ƒ“‚ªƒNƒŠƒA‚³‚ê‚Ä‚¢‚é‚©
+	bool IsMissionCompleted(int missionIndex) const;		// æŒ‡å®šã•ã‚ŒãŸMissionãŒã‚¯ãƒªã‚¢æ¸ˆã¿ã‹
+	int GetCompletedMissionCount() const;				// ã‚¯ãƒªã‚¢æ¸ˆã¿Missionæ•°ã‚’å–å¾—
+	int GetMissionCount() const { return MISSION_COUNT; }	// Missionç·æ•°ã‚’å–å¾—
 
 private:
-	int FindMissionIndex(MissionID missionID) const;	// ID‚©‚ç”z—ñ‚ÌˆÊ’u‚ğæ“¾
+	void SpawnMissionPoints();				// CSVã«ã‚ã‚‹Missionã®missionPointã‚’ç”Ÿæˆ
+	bool CompleteMission(int missionIndex);			// æŒ‡å®šã•ã‚ŒãŸMissionã‚’ã‚¯ãƒªã‚¢çŠ¶æ…‹ã«ã™ã‚‹
+	void CheckCompletionEvents();						// 7å€‹ãƒ»10å€‹é”æˆæ™‚ã®é€šçŸ¥ã‚’ç¢ºèª
 };

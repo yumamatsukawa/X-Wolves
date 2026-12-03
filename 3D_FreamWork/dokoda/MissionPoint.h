@@ -1,13 +1,12 @@
 ﻿#pragma once
-#include "../Engine/Core/Transform.h"
 
 class Scene;
 class GameObject;
-class MissionManager;
+struct NetworkSpawnInfo;
 
-// ミッション地点を作る。座標と半径は Missions.csv(PosX/PosY/PosZ/Radius)から読む
-// managerはクリアを知らせる相手(ホストと1人で遊ぶ時だけ。他は nullptr)
-GameObject* CreateMissionPoint(Scene& scene, int missionId, MissionManager* manager = nullptr);
+// ミッション地点を作る(Network::Spawn のプレハブ。どのミッションかはプレハブ番号で分かる。
+// 位置はホストが Spawn で決め、半径などは各PCの Missions.csv から読む)
+GameObject* CreateMissionPoint(Scene& scene, const NetworkSpawnInfo& info);
 
-// Missions.csv の全部の行のミッション地点を作る(ホストもクライアントも同じように置く)
-void CreateMissionPoints(Scene& scene, MissionManager* manager);
+// ミッション地点のプレハブを登録する(ホストもクライアントも、ゲームシーンの始めに呼ぶ)
+void RegisterMissionPointPrefabs();

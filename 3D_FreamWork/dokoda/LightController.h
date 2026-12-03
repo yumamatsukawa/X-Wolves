@@ -19,15 +19,6 @@ private:
 	float minPitch = -80.0f;
 	float maxPitch = 80.0f;
 
-	//鬼を照らしているか
-	bool hitOni = false;
-	//目くらまし状態
-	bool oniBlind = false;
-	//目くらまし時間
-	float blindTimer = 0.0f;
-	//目くらまし経過時間
-	float blindDuration = 3.0f;
-
 	//rotateの向きをライトに反映する
 	void ApplyDirection();
 	//近くの逃走者の入力を調べて、rotateを回す
@@ -37,13 +28,7 @@ public:
 	void Init() override;
 	void Update(float dt) override;
 
-	//鬼に光が当たった時
-	void HitOni();
-
-	bool IsoniBlind() const
-	{
-		return oniBlind;
-	}
-
+	//鬼を見つける
+	void CheckOni();
 };
 

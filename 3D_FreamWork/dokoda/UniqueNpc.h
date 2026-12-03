@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include <DirectXMath.h>
 using namespace DirectX;
 class Scene;
@@ -6,16 +6,16 @@ class GameObject;
 enum class UniqueNpcType
 {
 
-    ZombieDog,//ƒ]ƒ“ƒrŒ¢
-    Witch,//–‚—i’Êí‚Ì–‚—‚Æ‚ÍFˆá‚¢‚ğ‘z’èj
-    Vampire,//ƒhƒ‰ƒLƒ…ƒ‰
-    Reaper,//€_i’Êí‚Ì€_‚Æ‚ÍFˆá‚¢‚ğ‘z’èj
-    Werewolf,//˜T’j
-    Necromancer,//ƒlƒNƒƒ}ƒ“ƒT[iFˆá‚¢‚Ì–‚—‚ğ‘z’èj
-    CryingChild,//‹ƒ‚¢‚Ä‚¢‚éq‹Ÿi‹ƒ‚«~‚ñ‚¾q‹Ÿj
-    GhostA,//—H—ìAiƒS[ƒXƒg‚ÌFˆá‚¢‚ğ‘z’èj
-    GhostB,//—H—ìBiƒS[ƒXƒg‚ÌFˆá‚¢‚ğ‘z’èj
-    CursedDoll,//ô‚¢‚ÌlŒ`iô‚¢‚ÌlŒ`iƒJƒcƒ‰‚È‚µjj"
+    ZombieDog,//ã‚¾ãƒ³ãƒ“çŠ¬
+    Witch,//é­”å¥³ï¼ˆé€šå¸¸ã®é­”å¥³ã¨ã¯è‰²é•ã„ã‚’æƒ³å®šï¼‰
+    Vampire,//ãƒ‰ãƒ©ã‚­ãƒ¥ãƒ©
+    Reaper,//æ­»ç¥ï¼ˆé€šå¸¸ã®æ­»ç¥ã¨ã¯è‰²é•ã„ã‚’æƒ³å®šï¼‰
+    Werewolf,//ç‹¼ç”·
+    Necromancer,//ãƒã‚¯ãƒ­ãƒãƒ³ã‚µãƒ¼ï¼ˆè‰²é•ã„ã®é­”å¥³ã‚’æƒ³å®šï¼‰
+    CryingChild,//æ³£ã„ã¦ã„ã‚‹å­ä¾›ï¼ˆæ³£ãæ­¢ã‚“ã å­ä¾›ï¼‰
+    GhostA,//å¹½éœŠAï¼ˆã‚´ãƒ¼ã‚¹ãƒˆã®è‰²é•ã„ã‚’æƒ³å®šï¼‰
+    GhostB,//å¹½éœŠBï¼ˆã‚´ãƒ¼ã‚¹ãƒˆã®è‰²é•ã„ã‚’æƒ³å®šï¼‰
+    CursedDoll,//å‘ªã„ã®äººå½¢ï¼ˆå‘ªã„ã®äººå½¢ï¼ˆã‚«ãƒ„ãƒ©ãªã—ï¼‰ï¼‰"
     Count
 };
 enum class ColorType
@@ -27,37 +27,5 @@ enum class ColorType
 
     Count
 };
-enum class MoveType
-{
-    Move,            // ˆÚ“®
-    Wait,            // ‘Ò‹@
-    SpecialAction,   // “Áês“®
-    Dance,           // ƒ_ƒ“ƒX
-    Count
-};
-enum class ActionType
-{
-    Stop,
-    Move,
-    Motion,
-    Attack,
 
-    Count
-};
-struct ActionProbability	//s“®Šm—¦‚ğ•Û‚·‚é•Ï”
-{
-    MoveType MoveType;// NPC‚Ìs“®ƒ^ƒCƒv‚ğ•Û‚·‚é•Ï”
-    int probability;// NPC‚Ìs“®Šm—¦‚ğ•Û‚·‚é•Ï”
-};
-struct NpcPersonality//NPC‚Ì«Ši‚ğ•Û‚·‚é•Ï”
-{
-    ActionType ActionType; // NPC‚Ìs“®ƒ^ƒCƒv‚ğ•Û‚·‚é•Ï”
-    ActionProbability Probabilities[static_cast<int>(MoveType::Count)];// NPC‚Ìs“®Šm—¦‚ğ•Û‚·‚é”z—ñ
-};
-struct NpcAction
-{
-    NpcPersonality NpcPersonality; //NPC‚Ì«Ši‚ğ•Û‚·‚é•Ï”
-    XMFLOAT3 MAXMove;//NPC‚ÌˆÚ“®”ÍˆÍ‚ÌÅ‘å’l‚ğ•Û‚·‚é•Ï”
-    XMFLOAT3 MINMove;//NPC‚ÌˆÚ“®”ÍˆÍ‚ÌÅ¬’l‚ğ•Û‚·‚é•Ï”
-};
 GameObject* CreateUniqueNpc(Scene& scene, UniqueNpcType type, XMFLOAT3 pos);

@@ -1,48 +1,57 @@
-#include "GameManager.h"
-#include "MissionManager.h"
-#include "../Engine/Core/GameObject.h"
+ï»¿#include "GameManager.h"
+
+#include "../Engine/Core/EventBus.h"
+#include "../Engine/Core/MathUtil.h"
+#include "../Engine/Core/Time.h"
+
+namespace
+{
+	// MissionManagerã‹ã‚‰GameManagerã¸ã®é€šçŸ¥å
+	constexpr const char* MISSION_ENOUGH_COMPLETED = "MissionEnoughCompleted";	// 7å€‹ã®MissinãŒã‚¯ãƒªã‚¢
+	constexpr const char* MISSION_ALL_COMPLETED = "MissionAllCompleted";		// å…¨ã¦ã®Missionã‚¯ãƒªã‚¢
+
+	// GameManagerã‹ã‚‰EventManagerãƒ»å„ã‚¤ãƒ™ãƒ³ãƒˆå‡¦ç†ã¸ã®é€šçŸ¥å
+	constexpr const char* EVENT_01_NAME = "EVENT-01";
+	constexpr const char* EVENT_02_NAME = "EVENT-02";
+	constexpr const char* EVENT_03_NAME = "EVENT-03";
+	constexpr const char* EVENT_04_NAME = "EVENT-04";
+	constexpr const char* EVENT_05_NAME = "EVENT-05";
+}
 
 void GameManager::Init()
 {
-	gameState = GameState::Ready;
-	gameResult = GameResult::None;
+	Reset();
 
-	remainingTime = TIME_LIMIT;
-
-	runnerCount = INITIAL_RUNNER_COUNT;
-	oniCount = INITIAL_ONI_COUNT;
+	// MissionManagerã‹ã‚‰ã®é”æˆé€šçŸ¥ã‚’å—ã‘å–ã‚‹
+	SubscribeMissionEvents();
 }
 
 void GameManager::Update(float dt)
 {
-	// ƒQ[ƒ€is’†‚Å‚Í‚È‚¢ê‡‚Íˆ—‚ğs‚í‚È‚¢
+	// ã‚²ãƒ¼ãƒ é€²è¡Œä¸­ã§ã¯ãªã„å ´åˆã¯å‡¦ç†ã‚’è¡Œã‚ãªã„
 	if (gameState != GameState::Playing) return;
 	
-	// ƒ~ƒbƒVƒ‡ƒ“ƒ}ƒl[ƒWƒƒ[‚Ì•Û‘¶êŠ
-	MissionManager* missionManager = nullptr;
+	// å³æ™‚çµ‚äº†æ¡ä»¶ã‚’ç¢ºèª (å…¨missioné”æˆã€å…¨å“¡ç™ºè¦‹)
+	CheckGameResult();
 
-	if (GetOwner())
-	{// Owner‚©‚çMissionManger‚ğæ“¾
-		missionManager = GetOwner()->GetComponent<MissionManager>();
-	}
-
-	// Œ»İ‚ÌŸ”s‚ğŠm”F
-	CheckGameResult(missionManager);
-
-	// Ÿ”s‚ªŒˆ‚Ü‚Á‚½ê‡‚Í‚±‚±‚ÅUpdate‚ğI—¹‚·‚é
+	// å‹æ•—ãŒæ±ºã¾ã£ãŸå ´åˆã¯ã“ã“ã§Updateã‚’çµ‚äº†ã™ã‚‹
 	if (gameState != GameState::Playing) return;
 
-	// c‚èŠÔ‚ğŒ¸‚ç‚·
+	// æ®‹ã‚Šæ™‚é–“ã‚’æ¸›ã‚‰ã™
 	remainingTime -= dt;
 
-	// c‚èŠÔ‚ª0‚É‚È‚Á‚½‚Æ‚«‚Ìˆ—
+	// åˆ¶é™æ™‚é–“ã«åˆ°é”
 	if (remainingTime <= 0.0f)
 	{
 		remainingTime = 0.0f;
 
-		// ŠÔØ‚êAŸ”s‚ÌŠm”F
-		CheckTimeUpResult(missionManager);
+		// æ™‚é–“åˆ‡ã‚Œæ™‚ã®å‹æ•—ã‚’ç¢ºèª
+		CheckTimeUpResult();
+		return;
 	}
+
+	// æ®‹ã‚Š2åˆ†ã®Eventç™ºç”Ÿæ¡ä»¶ã‚’ç¢ºèª
+	CheckEventTrigger();
 }
 
 void GameManager::Uninit()
@@ -52,107 +61,171 @@ void GameManager::Uninit()
 
 void GameManager::StartGame()
 {
-	// €”õó‘ÔˆÈŠO‚Ìê‡‚ÍŠJn‚µ‚È‚¢
+	// æº–å‚™çŠ¶æ…‹ä»¥å¤–ã®å ´åˆã¯é–‹å§‹ã—ãªã„
 	if (gameState != GameState::Ready) return;
 
-	// ƒQ[ƒ€‚Ìó‘Ô‚ğPlaying‚É•Ï‚¦‚é
+	// ã‚²ãƒ¼ãƒ ã®çŠ¶æ…‹ã‚’Playingã«å¤‰ãˆã‚‹
 	gameState = GameState::Playing;
-
-	// ‘¼‚Ìó‘Ô‚ğ‰Šú‰»‚³‚¹‚é (Reset‚ğŒÄ‚Ño‚·‚½‚ß•s—v‚Å‚Í‚ ‚é)
-	gameResult = GameResult::None;
-	remainingTime = TIME_LIMIT;
-	runnerCount = INITIAL_RUNNER_COUNT;
-	oniCount = INITIAL_ONI_COUNT;
 }
 
 void GameManager::Reset()
 {
-	// ‘Ò‹@ó‘Ô‚É‚·‚é
-	gameState = GameState::Ready;
+	// åˆæœŸçŠ¶æ…‹
+	gameState = GameState::Ready;	// å¾…æ©Ÿ
+	gameResult = GameResult::None;	// å‹æ•—ãªã—
+		
+	remainingTime = TIME_LIMIT;		// åˆ¶é™æ™‚é–“ (5åˆ†)
+	
+	runnerCount = INITIAL_RUNNER_COUNT;	// é€ƒèµ°è€…æ•° (3äºº)
+	oniCount = INITIAL_ONI_COUNT;		// é¬¼æ•° (ï¼‘äºº)
 
-	// ‘¼‚Ìó‘Ô‚ğ‰Šú‰»‚·‚é
-	gameResult = GameResult::None;
-	remainingTime = TIME_LIMIT;
-	runnerCount = INITIAL_RUNNER_COUNT;
-	oniCount = INITIAL_ONI_COUNT;
+	enoughMissionsCompleted = false;	// 7å€‹ã®Missionã‚¯ãƒªã‚¢ (false)
+	allMissionsCompleted = false;		// ã™ã¹ã¦ã®Missionã‚¯ãƒªã‚¢ (false)
+
+	eventDecided = false;	// ã‚¤ãƒ™ãƒ³ãƒˆã‚’è¡Œã£ãŸã‹ (false)
 }
 
 void GameManager::FinishGame(GameResult result)
 {
-	if (gameState == GameState::Result) return;
+	if (gameState != GameState::Playing) return;
 
 	if (result == GameResult::None) return;
 
-	// Ÿ”s‚ğŠm’è
+	// å‹æ•—ã‚’ç¢ºå®š
 	gameResult = result;
 	
-	// ƒQ[ƒ€‚Ìó‘Ô‚ğResult‚É•Ï‚¦‚é 
+	// ã‚²ãƒ¼ãƒ ã®çŠ¶æ…‹ã‚’Resultã«å¤‰ãˆã‚‹ 
 	gameState = GameState::Result;
 }
 
 bool GameManager::ChangeRunnerToOni()
 {
-	// ƒQ[ƒ€’†ˆÈŠO‚Íl”•ÏX‚Ís‚í‚È‚¢
+	// ã‚²ãƒ¼ãƒ ä¸­ä»¥å¤–ã¯äººæ•°å¤‰æ›´ã¯è¡Œã‚ãªã„
 	if (gameState != GameState::Playing) return false;
 
-	// “¦‘–Ò‚ªc‚Á‚Ä‚¢‚È‚¢ê‡‚Í•ÏX‚µ‚È‚¢
+	// é€ƒèµ°è€…ãŒæ®‹ã£ã¦ã„ãªã„å ´åˆã¯å¤‰æ›´ã—ãªã„
 	if (runnerCount <= 0) return false;
 
-	// “¦‘–Ò‚ª1lŒ¸‚èA‹S‚ª1l‘‚¦‚é
+	// é€ƒèµ°è€…ãŒ1äººæ¸›ã‚Šã€é¬¼ãŒ1äººå¢—ãˆã‚‹
 	runnerCount--;
 	oniCount++;
 
 	return true;
 }
 
-void GameManager::CheckGameResult(const MissionManager* missionManager)
+// EventBusã«ç™»éŒ²
+void GameManager::SubscribeMissionEvents()
 {
-	// “¦‘–Ò‚ª0l = ‘Sˆõ‚ªŒ©‚Â‚©‚Á‚½
+	// 7å€‹ã®MissionãŒã‚¯ãƒªã‚¢ã•ã‚ŒãŸå ´åˆ
+	EventBus::Get().Subscribe(MISSION_ENOUGH_COMPLETED, [this]() 
+		{ if (gameState != GameState::Playing) return;
+			enoughMissionsCompleted = true; });
+
+	// å…¨ã¦ã®MissionãŒã‚¯ãƒªã‚¢ã•ã‚ŒãŸå ´åˆ (7å€‹ã‚‚ã‚¯ãƒªã‚¢ã•ã‚Œã¦ã„ã‚‹)
+	EventBus::Get().Subscribe(MISSION_ALL_COMPLETED, [this]()
+		{	if (gameState != GameState::Playing) return;
+			enoughMissionsCompleted = true;
+			allMissionsCompleted = true;});
+}
+
+void GameManager::CheckGameResult()
+{
+	// é€ƒèµ°è€…ãŒ0äºº = å…¨å“¡ãŒè¦‹ã¤ã‹ã£ãŸ
 	if (runnerCount <= 0)
 	{
-		// ‹S‚ÌŸ—˜‚ÅƒQ[ƒ€I—¹
+		// é¬¼ã®å‹åˆ©ã§ã‚²ãƒ¼ãƒ çµ‚äº†
 		FinishGame(GameResult::OniWin);
 		return;
 	}
 
-	// ƒ~ƒbƒVƒ‡ƒ“ƒ}ƒl[ƒWƒƒ[‚ª‚È‚¢ê‡ (ˆÀ‘S‚Ì‚½‚ß)
-	if (!missionManager) return;
-
-	// ƒ~ƒbƒVƒ‡ƒ“‚ğ‚·‚×‚ÄƒNƒŠƒA‚µ‚½ê‡
-	if (missionManager->AreAllMissionCompleted())
+	// å…±æœ‰Missionã‚’10å€‹ã™ã¹ã¦é”æˆã—ãŸ
+	if (allMissionsCompleted)
 	{
-		// “¦‘–Ò‚ÌŸ—˜‚ÅƒQ[ƒ€I—¹
+		// é€ƒèµ°è€…ã®å‹åˆ©ã§ã‚²ãƒ¼ãƒ çµ‚äº†
 		FinishGame(GameResult::RunnerWin);
 	}
 }
 
-void GameManager::CheckTimeUpResult(const MissionManager* missionManager)
+void GameManager::CheckTimeUpResult()
 {
-	// “¦‘–Ò‚ª0l = ‘Sˆõ‚ªŒ©‚Â‚©‚Á‚½
-	// TimeUpƒMƒŠƒMƒŠ‚Å‘SˆõŒ©‚Â‚©‚Á‚½ê‡‚Í‹S‚ÌŸ—˜‚ğ—Dæ‚·‚é (•ÏX‰Â”\)
+	// é€ƒèµ°è€…ãŒ0äºº = å…¨å“¡ãŒè¦‹ã¤ã‹ã£ãŸ
+	// TimeUpã‚®ãƒªã‚®ãƒªã§å…¨å“¡è¦‹ã¤ã‹ã£ãŸå ´åˆã¯é¬¼ã®å‹åˆ©ã‚’å„ªå…ˆã™ã‚‹ (å¤‰æ›´å¯èƒ½)
 	if (runnerCount <= 0)
 	{
-		// ‹S‚ÌŸ—˜‚ÅƒQ[ƒ€I—¹
+		// é¬¼ã®å‹åˆ©ã§ã‚²ãƒ¼ãƒ çµ‚äº†
 		FinishGame(GameResult::OniWin);
 		return;
 	}
 
-	// MissionManager‚ª‚È‚¢ê‡‚ÍDraw‚Æ‚µ‚Äˆ— (ˆÀ‘S‚Ì‚½‚ß)
-	if (!missionManager)
+	// Missionã‚’7å€‹ä»¥ä¸Šé”æˆã—ã¦ã„ã‚‹
+	if (enoughMissionsCompleted)
 	{
-		FinishGame(GameResult::Draw);
-		return;
-	}
-
-	// Mission‚ª7ŒÂˆÈã’B¬‚³‚ê‚Ä‚¢‚éê‡
-	if (missionManager->AreEnoughMissionCompleted())
-	{
-		// “¦‘–Ò‚ÌŸ—˜‚ÅƒQ[ƒ€I—¹
 		FinishGame(GameResult::RunnerWin);
 		return;
 	}
 
-	// ‚»‚êˆÈŠO‚Ìê‡‚Íˆø‚«•ª‚¯
+	// ãã‚Œä»¥å¤–ã¯å¼•ãåˆ†ã‘
 	FinishGame(GameResult::Draw);
 }
  
+void GameManager::CheckEventTrigger()
+{
+	// ã“ã®ãƒãƒƒãƒã§ã™ã§ã«Eventã‚’åˆ¤å®šã—ã¦ã„ã‚‹
+	if (eventDecided) return;
+
+	// ãƒãƒ¼ã‚ºä¸­ã¯Eventã‚’åˆ¤å®šã—ãªã„
+	if (Time::IsPaused()) return;
+
+	// æ®‹ã‚Š2åˆ†ã‚ˆã‚Šå‰ã¯åˆ¤å®šã—ãªã„
+	if (remainingTime > EVENT_TRIGGER_TIME) return;
+
+	// Eventã¯1ãƒãƒƒãƒã«ã¤ã1å›ã ã‘åˆ¤å®šã™ã‚‹
+	eventDecided = true;
+
+	DecideAndPublishEvent();
+}
+
+// ç™ºç”Ÿã•ã›ã‚‹ã‚¤ãƒ™ãƒ³ãƒˆã‚’æ±ºã‚ã‚‹
+void GameManager::DecideAndPublishEvent()
+{
+	// Runner 3äºº / Oni 1äºº
+	if (runnerCount == 3 && oniCount == 1)
+	{
+		EventBus::Get().Publish(EVENT_01_NAME);
+		return;
+	}
+
+	// Runner 2äºº / Oni 2äºº
+	if (runnerCount == 2 && oniCount == 2)
+	{
+		const int randomValue = Math::RandomRange(0, 1);
+
+		if (randomValue == 0)
+		{
+			EventBus::Get().Publish(EVENT_02_NAME);
+		}
+		else
+		{
+			EventBus::Get().Publish(EVENT_03_NAME);
+		}
+
+		return;
+	}
+
+	// Runner 1äºº / Oni 3äºº
+	if (runnerCount == 1 && oniCount == 3)
+	{
+		const int randomValue = Math::RandomRange(0, 1);
+
+		if (randomValue == 0)
+		{
+			EventBus::Get().Publish(EVENT_04_NAME);
+		}
+		else
+		{
+			EventBus::Get().Publish(EVENT_05_NAME);
+		}
+
+		return;
+	}
+}

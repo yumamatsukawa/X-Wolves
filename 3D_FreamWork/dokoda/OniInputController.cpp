@@ -22,6 +22,7 @@ void OniInputController::Update(float dt)
 	input.SetButton(MatchInput::BUTTON_UP, Input::GetKeyPress(KEY_E));
 	input.SetButton(MatchInput::BUTTON_DOWN, Input::GetKeyPress(KEY_Q));
 	input.SetButton(MatchInput::BUTTON_CLICK, Input::GetKeyPress(MOUSE_LEFT));
+	input.SetButton(MatchInput::BUTTON_ABILITY, Input::GetKeyPress(KEY_R));
 
 	// 視線の向き
 	input.lookX = MatchInput::EncodeYaw(camera->GetYaw());

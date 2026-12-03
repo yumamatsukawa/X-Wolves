@@ -18,13 +18,14 @@ namespace MatchInput
 	static constexpr int RUNNER_MISSION_FIRST = 5;
 	static constexpr int MISSION_INPUT_COUNT = 10;
 
-	static constexpr int BUTTON_UP = 1;     // 鬼: 上昇
-	static constexpr int BUTTON_DOWN = 2;   // 鬼: 下降
-	static constexpr int BUTTON_CLICK = 3;  // 鬼: 左クリック
+	static constexpr int BUTTON_UP = 1;      // 鬼: 上昇
+	static constexpr int BUTTON_DOWN = 2;    // 鬼: 下降
+	static constexpr int BUTTON_CLICK = 3;   // 鬼: 左クリック
+	static constexpr int BUTTON_ABILITY = 4; // 鬼: 特殊能力(Rキー)
 
-	// ホイールは「回した量の合計」を4〜15番のビットに詰めて送る
-	static constexpr int WHEEL_SHIFT = 4;
-	static constexpr int WHEEL_RANGE = 4096; // 12ビット
+	// ホイールは「回した量の合計」を5〜15番のビットに詰めて送る
+	static constexpr int WHEEL_SHIFT = 5;
+	static constexpr int WHEEL_RANGE = 2048; // 11ビット
 	static constexpr float WHEEL_STEPS = 8.0f; // 1ノッチを何目盛りで送るか
 
 	// 向き(ラジアン)を -1〜1 にして入れる / 戻す

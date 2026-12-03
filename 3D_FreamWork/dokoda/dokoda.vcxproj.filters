@@ -116,6 +116,12 @@
     <ClCompile Include="MatchHud.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
+    <ClCompile Include="OniBlindController.cpp">
+		<Filter>Components</Filter>
+	</ClCompile>
+    <ClCompile Include="NpcManager.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Objects">
@@ -245,6 +251,12 @@
     </ClInclude>
     <ClInclude Include="MatchHud.h">
       <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="OniBlindController.h">
+	  <Filter>Components</Filter>
+	</ClInclude>
+    <ClInclude Include="NpcManager.h">
+      <Filter>Components</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

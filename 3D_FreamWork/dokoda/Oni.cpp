@@ -1,5 +1,4 @@
-﻿
-#include "Oni.h"
+﻿#include "Oni.h"
 #include "../Engine/Core/GameObject.h"
 #include "../Engine/Core/Scene.h"
 #include "../Engine/Physics/RigidbodyComponent.h"
@@ -7,6 +6,7 @@
 #include "OniController.h"
 #include "OniCameraController.h"
 #include "OniInputController.h"
+#include "OniBlindController.h"
 
 GameObject* CreateOni(Scene& scene, const NetworkSpawnInfo& info)
 {
@@ -37,6 +37,7 @@ GameObject* CreateOni(Scene& scene, const NetworkSpawnInfo& info)
 	}
 	// 動かす役(ホストだけ働く)。入力が同じフレームで届くように、後に付ける
 	oni->AddComponent<OniController>();
+	oni->AddComponent<OniBlindController>();
 
 	return oni;
 }

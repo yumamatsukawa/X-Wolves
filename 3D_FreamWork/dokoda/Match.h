@@ -8,19 +8,23 @@ namespace Match
 
 	static constexpr int LOBBY_SCENE_ID = 1;   // Network に教えるシーンの番号
 	static constexpr int GAME_SCENE_ID = 2;
-
-<<<<<<< Updated upstream
 	static constexpr int RUNNER_PREFAB_ID = 1; // Network::Spawn で使うプレハブの番号(逃走者)
 	static constexpr int ONI_PREFAB_ID = 2;    // 同じく(鬼)
-=======
+
 	static constexpr int RUNNER_PREFAB_ID = 1;    // Network::Spawn で使うプレハブの番号 (逃走者)
 	static constexpr int ONI_PREFAB_ID = 2;       //                 同じく              (鬼)
 	static constexpr int MISSION_PREFAB_ID = 100; //                 同じく              (ミッション地点。この番号+ミッションId で 100〜109 を使う)
 	static constexpr int NPC_PREFAB_ID = 200;     //                 同じく              (NPC。この番号+NpcType で 200〜204 を使う)
->>>>>>> Stashed changes
 
 	static constexpr const char* ONI_INDEX_KEY   = "OniIndex";   // 共有の値: 鬼にするプレイヤー番号
 	static constexpr const char* ONI_STUNNED_KEY = "OniStunned"; // 共有の値: 鬼が操作できない残り秒数(0なら操作できる)
+	// 共有の値の名前: その鬼が目くらまし中か(1=中)
+	inline std::string GetOniBlindKey(int playerIndex) { return "OniBlind" + std::to_string(playerIndex); }
+
+	// 共有の値の名前: その鬼の向き(度)
+	inline std::string GetOniYawKey(int playerIndex) { return "OniYaw" + std::to_string(playerIndex); }
+	inline std::string GetOniPitchKey(int playerIndex) { return "OniPitch" + std::to_string(playerIndex); }
+
 	static constexpr const char* REMAINING_TIME_KEY = "RemainingTime"; // 共有の値: 残り時間(秒)
 	static constexpr const char* MISSION_DONE_KEY   = "MissionDone";   // 共有の値: ミッション達成数
 	static constexpr const char* MISSION_TOTAL_KEY  = "MissionTotal";  // 共有の値: ミッション総数
