@@ -8,8 +8,6 @@ namespace Match
 
 	static constexpr int LOBBY_SCENE_ID = 1;   // Network に教えるシーンの番号
 	static constexpr int GAME_SCENE_ID = 2;
-	static constexpr int RUNNER_PREFAB_ID = 1; // Network::Spawn で使うプレハブの番号(逃走者)
-	static constexpr int ONI_PREFAB_ID = 2;    // 同じく(鬼)
 
 	static constexpr int RUNNER_PREFAB_ID = 1;    // Network::Spawn で使うプレハブの番号 (逃走者)
 	static constexpr int ONI_PREFAB_ID = 2;       //                 同じく              (鬼)

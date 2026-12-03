@@ -1,4 +1,4 @@
-﻿﻿#include "NPC.h"
+﻿#include "NPC.h"
 #include "NpcController.h"
 #include "Match.h"
 #include "../Engine/Core/Scene.h"
@@ -17,25 +17,25 @@ GameObject* CreateNpc(Scene& scene, const NetworkSpawnInfo& info)
 	npc->transform.position = info.position;
 	npc->transform.scale = { 1.0f, 2.0f, 1.0f };
 
-	auto* path = npc->AddComponent<PathFollowComponent>();
-	path->SetPlane(MovePlane::XZ);
-	path->SetNavigation(nav);
-	npc->AddComponent<NpcController>(nav, path);
-
 	auto* meshRenderer = npc->AddComponent<MeshRenderer>(Mesh::CreateCapsule(npc->transform.scale.x / 2, npc->transform.scale.y));
 	meshRenderer->SetIgnoreScale(true);
 	
 	switch (type)
 	{
-	case NpcType::Zombie:  meshRenderer->SetColor(1.0f, 0.0f, 0.0f, 1.0f);
+	case NpcType::Zombie:
+		meshRenderer->SetColor(1.0f, 0.0f, 0.0f, 1.0f);
 		break;
-	case NpcType::Vampire: meshRenderer->SetColor(0.0f, 1.0f, 0.0f, 1.0f);
+	case NpcType::Vampire:
+		meshRenderer->SetColor(0.0f, 1.0f, 0.0f, 1.0f);
 		 break;
-	case NpcType::Ghost:   meshRenderer->SetColor(0.0f, 0.0f, 1.0f, 1.0f);
+	case NpcType::Ghost:
+		meshRenderer->SetColor(0.0f, 0.0f, 1.0f, 1.0f);
 		break;
-	case NpcType::Witch:   meshRenderer->SetColor(1.0f, 1.0f, 0.0f, 1.0f);
+	case NpcType::Witch:
+		meshRenderer->SetColor(1.0f, 1.0f, 0.0f, 1.0f);
 		break;
-	case NpcType::Reaper:  meshRenderer->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+	case NpcType::Reaper:
+		meshRenderer->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
 		break;
 	default:
 		break;
@@ -49,14 +49,11 @@ GameObject* CreateNpc(Scene& scene, const NetworkSpawnInfo& info)
 		100.f,
 		true
 	);
-	// 重力をつけない
-	rigidbody->SetUseGravity(false);
-	// 回転を停止して転倒を防止する
-	rigidbody->SetFreezeRotation(true);
-
 	if (info.hasAuthority)
 	{
+		// 重力をつけない
 		rigidbody->SetUseGravity(false);
+		// 回転を停止して転倒を防止する
 		rigidbody->SetFreezeRotation(true);
 	}
 
