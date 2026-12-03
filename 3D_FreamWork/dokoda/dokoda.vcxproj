@@ -152,6 +152,7 @@
     <ClCompile Include="StartButton.cpp" />
     <ClCompile Include="TitleScene.cpp" />
     <ClCompile Include="UniqueNpc.cpp" />
+    <ClCompile Include="UniqueNpcController.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Button.h" />
@@ -180,6 +181,7 @@
     <ClInclude Include="NPC.h" />
     <ClInclude Include="TitleScene.h" />
     <ClInclude Include="UniqueNpc.h" />
+    <ClInclude Include="UniqueNpcController.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Engine\Engine.vcxproj">

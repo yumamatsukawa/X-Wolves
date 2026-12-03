@@ -80,6 +80,9 @@
     <ClCompile Include="NpcManager.cpp">
       <Filter>Components</Filter>
     </ClCompile>
+    <ClCompile Include="UniqueNpcController.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Objects">
@@ -169,6 +172,9 @@
       <Filter>Objects</Filter>
     </ClInclude>
     <ClInclude Include="NpcManager.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="UniqueNpcController.h">
       <Filter>Components</Filter>
     </ClInclude>
   </ItemGroup>
