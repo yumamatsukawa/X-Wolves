@@ -4,6 +4,7 @@
 #include "Oni.h"
 #include "MissionPoint.h"
 #include "NPC.h"
+#include "GameManager.h"
 #include "LobbyScene.h"
 #include "../Engine/Core/GameObject.h"
 #include "../Engine/Core/Scene.h"
@@ -26,8 +27,45 @@ void NetMatchManager::Init()
 	// 通信が切れたらロビーへ戻る(this を使うので、シーンの Uninit で EventBus を Clear する)
 	EventBus::Get().Subscribe("NetworkDisconnected", [this]() { disconnected = true; });
 
+	// 鬼に見つかった逃走者(知らせるのは、ホストと1人で遊ぶ時の鬼だけ)
+	EventBus::Get().SubscribeObject(Match::RUNNER_FOUND_EVENT, [this](GameObject* runner) { ChangeToOni(runner); });
+	// 抜けた人の物は消えているので、人数を数え直す
+	EventBus::Get().Subscribe("NetworkPlayerLeft", [this]() { UpdatePlayerCounts(); });
+
 	if (!online) SpawnOffline();
 	else if (Network::GetState() == NetworkState::Hosting) SpawnStartMembers();
+	UpdatePlayerCounts();
+}
+
+void NetMatchManager::ChangeToOni(GameObject* runner)
+{
+	// 同じフレームに2回見つかった時は、1回だけ
+	if (!runner || runner->GetIsDestroyed()) return;
+	auto* identity = runner->GetComponent<NetworkIdentityComponent>(); if (!identity) return;
+
+	const int owner = identity->GetOwnerPlayerIndex();
+	Network::Despawn(runner);
+
+	// 操作する人がいない体は、消すだけ
+	if (owner < 0)
+	{
+		UpdatePlayerCounts();
+		return;
+	}
+
+	SpawnOni(owner);
+	if (gameManager) gameManager->ChangeRunnerToOni();
+}
+
+void NetMatchManager::UpdatePlayerCounts()
+{
+	if (!gameManager) return;
+
+	const Scene* scene = GetOwner()->GetScene();
+	gameManager->SetPlayerCounts(
+		static_cast<int>(scene->FindObjectsWithTag("Player").size()),
+		static_cast<int>(scene->FindObjectsWithTag("Oni").size())
+	);
 }
 
 void NetMatchManager::SpawnOffline()
@@ -62,7 +100,11 @@ void NetMatchManager::SpawnMissingRunners()
 	// 抜けた人の物は Network が自動で消すので、ここでは足りない人の分を出すだけ
 	for (int i = 0; i < Network::maxPlayers; i++)
 	{
-		if (Network::IsPlayerConnected(i) && !HasCharacter(i)) SpawnRunner(i, i);
+		if (Network::IsPlayerConnected(i) && !HasCharacter(i))
+		{
+			SpawnRunner(i, i);
+			UpdatePlayerCounts();
+		}
 	}
 }
 

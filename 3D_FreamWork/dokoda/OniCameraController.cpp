@@ -31,7 +31,7 @@ void OniCameraController::Update(float dt) {
     if (Input::IsCursorLocked())
     {
         // 操作不可中は、視点を動かさない(操作不可はホストが決めて、共有の値で届く)
-        if (Network::GetSharedValue(Match::ONI_STUNNED_KEY, 0) == 0)
+        if (Network::GetSharedValue(Match::GetOniStunnedKey(Network::GetLocalPlayerIndex()), 0) == 0)
         {
             const XMFLOAT2 delta = Input::GetMouseDelta();
             yaw += delta.x * MOUSE_SENSITIVITY;

@@ -14,6 +14,7 @@ private:
 	static constexpr float ZOOM_SPEED = 8.0f;       // 目標の位置に近づく速さ
 	static constexpr float LOOK_RANGE = 200.0f;     // 画面中央の判定が届く距離
 	static constexpr float STUN_DURATION = 5.0f;    // NPCを右クリックした時に、操作できなくなる秒数
+	static constexpr float INPUT_WAIT_DURATION = 0.5f; // 出現した直後に入力を読まない秒数(逃走者だった時の入力が残るため)
 	
 	// 特殊能力 (フリーズ)
 	static constexpr float FREEZE_RANGE = 5.0f;		// 能力の範囲 (半径)
@@ -28,6 +29,10 @@ private:
 	bool hasWheelCount = false;  // ホイールの値を一度でも受け取ったか
 
 	Timer stunTimer{ STUN_DURATION };   // 操作できない時間を数える
+	Timer inputWaitTimer{ INPUT_WAIT_DURATION }; // 出現してから入力を読み始めるまでを数える
+
+	// 操作できない残り秒数を全員に知らせる(切り上げ。値が変わった時だけ送られる)
+	void ShareStunSeconds(int playerIndex, const Timer& stunTimer);
 
 public:
 	void Init() override;

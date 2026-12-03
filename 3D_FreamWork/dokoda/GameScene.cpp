@@ -9,6 +9,7 @@
 #include "Map.h"
 #include "NPC.h"
 #include "ManagerObject.h"
+#include "GameManager.h"
 #include "Navigation.h"
 #include "NpcSpawner.h"
 #include "NetMatch.h"
@@ -42,7 +43,8 @@ void GameScene::Init()
         StartMatch(manager);
     }
 
-    CreateNetMatch(*this);   // 鬼と逃走者はここから出現する
+    // 鬼と逃走者はここから出現する(出現した人数は GameManager に知らせる)
+    CreateNetMatch(*this, manager ? manager->GetComponent<GameManager>() : nullptr);
     auto* navigation = CreateNavigation(*this);
 
     // NPCを動かす管理役は、ホストと1人で遊ぶ時だけ(参加者の画面には、Network が出してくれる)

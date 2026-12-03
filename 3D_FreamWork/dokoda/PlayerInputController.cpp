@@ -28,6 +28,7 @@ void PlayerInputController::Update(float dt)
 
 	// ライトの操作: Shift+矢印(回してよいかはホストが調べる)
 	const bool shift = Input::GetKeyPress(KEY_SHIFT);
+	input.SetButton(MatchInput::RUNNER_DASH, shift);
 	input.SetButton(MatchInput::RUNNER_LIGHT_LEFT, shift && Input::GetKeyPress(KEY_LEFT));
 	input.SetButton(MatchInput::RUNNER_LIGHT_RIGHT, shift && Input::GetKeyPress(KEY_RIGHT));
 	input.SetButton(MatchInput::RUNNER_LIGHT_UP, shift && Input::GetKeyPress(KEY_UP));

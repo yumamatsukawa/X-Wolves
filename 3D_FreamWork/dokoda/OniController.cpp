@@ -2,6 +2,7 @@
 #include "OniCameraController.h"
 #include "Match.h"
 #include "MatchInput.h"
+#include "../Engine/Core/EventBus.h"
 #include "../Engine/Core/GameObject.h"
 #include "../Engine/Core/MathUtil.h"
 #include "../Engine/Core/Time.h"
@@ -16,13 +17,6 @@ namespace
 {
 	// すり抜ける当たり判定でも、GetLookTarget()の判定で返すタグ
 	constexpr const char* TRIGGER_TARGET_TAGS[] = { "Player", "NPC" };
-
-	// 操作できない残り秒数を全員に知らせる(切り上げ。値が変わった時だけ送られる)
-	void ShareStunSeconds(const Timer& stunTimer)
-	{
-		const int seconds = stunTimer.IsFinished() ? 0 : static_cast<int>(std::ceil(stunTimer.duration - stunTimer.elapsed));
-		Network::SetSharedValue(Match::ONI_STUNNED_KEY, seconds);
-	}
 }
 
 void OniController::Init()
@@ -31,7 +25,7 @@ void OniController::Init()
 
 	// 前の対戦の「操作できない」状態が残らないようにする
 	auto* identity = GetOwner()->GetComponent<NetworkIdentityComponent>();
-	if (identity && identity->HasAuthority()) ShareStunSeconds(stunTimer);
+	if (identity && identity->HasAuthority()) ShareStunSeconds(identity->GetOwnerPlayerIndex(), stunTimer);
 }
 
 void OniController::Update(float dt)
@@ -47,8 +41,9 @@ void OniController::Update(float dt)
 	auto* rigidbody = oni->GetComponent<RigidbodyComponent>();
 	if (!rigidbody || rigidbody->GetBodyType() != BodyType::Dynamic) return;
 
-	// そのプレイヤーの入力から、向きとホイールを回した量を取り出す
-	const NetworkInput& input = Network::GetInput(identity->GetOwnerPlayerIndex());
+	// そのプレイヤーの入力から、向きとホイールを回した量を取り出す(出現した直後は読まない)
+	if (!inputWaitTimer.IsFinished()) inputWaitTimer.Update(dt);
+	const NetworkInput input = inputWaitTimer.IsFinished() ? Network::GetInput(identity->GetOwnerPlayerIndex()) : NetworkInput();
 	float wheel = 0.0f;
 	if (input.IsButtonDown(MatchInput::BUTTON_ACTIVE))
 	{
@@ -81,7 +76,7 @@ void OniController::Update(float dt)
 	{
 		// 5秒間操作不可
 		stunTimer.Update(dt);
-		ShareStunSeconds(stunTimer);
+		ShareStunSeconds(owner, stunTimer);
 		zoomRemaining = {};
 		zoomVelocity = {};
 		rigidbody->SetVelocity({ 0.0f, 0.0f, 0.0f });
@@ -94,15 +89,15 @@ void OniController::Update(float dt)
 	}
 	else if (input.WasButtonPressed(MatchInput::BUTTON_CLICK))
 	{
-		const GameObject* target = GetLookTarget();
+		GameObject* target = GetLookTarget();
 		// 画面中央がNPCなら、操作できなくする(本人の画面の視点も止まるように、共有の値で知らせる)
 		if (target && target->GetTag() == "NPC")
 		{
 			stunTimer.Reset();
-			ShareStunSeconds(stunTimer);
+			ShareStunSeconds(owner, stunTimer);
 		}
-		// =========== イベントバス発行を追加しないといけない ===============
-		if (target && target->GetTag() == "Player");
+		// 画面中央が逃走者なら、見つけたことを知らせる(鬼への切り替えは NetMatchManager)
+		if (target && target->GetTag() == "Player") EventBus::Get().PublishObject(Match::RUNNER_FOUND_EVENT, target);
 	}
 
 	XMFLOAT3 vel{};
@@ -232,4 +227,11 @@ void OniController::FreezeNpc()
 	{
 		freezeCooldown = FREEZE_COOLDOWN;
 	}
+}
+
+// 操作できない残り秒数を全員に知らせる(切り上げ。値が変わった時だけ送られる)
+void OniController::ShareStunSeconds(int playerIndex, const Timer& stunTimer)
+{
+	const int seconds = stunTimer.IsFinished() ? 0 : static_cast<int>(std::ceil(stunTimer.duration - stunTimer.elapsed));
+	Network::SetSharedValue(Match::GetOniStunnedKey(playerIndex), seconds);
 }

@@ -31,8 +31,11 @@ void PlayerController::Update(float dt)
 
 	// 移動処理: カメラの水平の向きを基準にした前後左右
 	const float yaw = MatchInput::DecodeYaw(input.lookX);
-	const float side = input.moveX * speed;
-	const float front = input.moveY * speed;
+	const float speed = input.IsButtonDown(MatchInput::RUNNER_DASH) ? DASH_SPEED : WALK_SPEED;
+	// 入力の向きだけを長さ1にする(斜め移動が速くならないように)。入力が無ければ0のまま
+	const DirectX::XMFLOAT2 direction = Math::Normalize(DirectX::XMFLOAT2{ input.moveX, input.moveY });
+	const float side = direction.x * speed;
+	const float front = direction.y * speed;
 
 	DirectX::XMFLOAT3 velocity = { 0.f, 0.f, 0.f };
 	velocity.x = std::cos(yaw) * side + std::sin(yaw) * front;
