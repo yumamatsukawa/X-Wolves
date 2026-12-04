@@ -15,7 +15,10 @@ namespace Match
 	static constexpr int NPC_PREFAB_ID = 200;     //                 同じく              (NPC。この番号+NpcType で 200〜204 を使う)
 
 	static constexpr const char* ONI_INDEX_KEY   = "OniIndex";   // 共有の値: 鬼にするプレイヤー番号
-	static constexpr const char* ONI_STUNNED_KEY = "OniStunned"; // 共有の値: 鬼が操作できない残り秒数(0なら操作できる)
+	static constexpr const char* RUNNER_FOUND_EVENT = "RunnerFound"; // EventBus: 鬼が逃走者を見つけた(逃走者のGameObjectを渡す)
+
+	// 共有の値の名前: その鬼が操作できない残り秒数(0なら操作できる)
+	inline std::string GetOniStunnedKey(int playerIndex) { return "OniStunned" + std::to_string(playerIndex); }
 	// 共有の値の名前: その鬼が目くらまし中か(1=中)
 	inline std::string GetOniBlindKey(int playerIndex) { return "OniBlind" + std::to_string(playerIndex); }
 

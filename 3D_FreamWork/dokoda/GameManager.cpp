@@ -113,6 +113,12 @@ bool GameManager::ChangeRunnerToOni()
 	return true;
 }
 
+void GameManager::SetPlayerCounts(int runners, int onis)
+{
+	runnerCount = runners;
+	oniCount = onis;
+}
+
 // EventBusに登録
 void GameManager::SubscribeMissionEvents()
 {

@@ -17,6 +17,7 @@ namespace MatchInput
 	// 逃走者: ミッションId 0〜9 のキーを押しているか(5番がId 0)。範囲内かどうかはホストが調べる
 	static constexpr int RUNNER_MISSION_FIRST = 5;
 	static constexpr int MISSION_INPUT_COUNT = 10;
+	static constexpr int RUNNER_DASH = 15; // 逃走者: ダッシュ(Shift)
 
 	static constexpr int BUTTON_UP = 1;      // 鬼: 上昇
 	static constexpr int BUTTON_DOWN = 2;    // 鬼: 下降

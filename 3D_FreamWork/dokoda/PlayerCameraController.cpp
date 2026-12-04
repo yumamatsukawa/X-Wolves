@@ -1,4 +1,6 @@
 ﻿#include "PlayerCameraController.h"
+#include "OniCameraController.h"
+#include "../Engine/Core/Scene.h"
 #include "../Engine/Core/GameObject.h"
 #include "../Engine/Core/Input.h"
 #include "../Engine/Core/MathUtil.h"
@@ -15,6 +17,15 @@ void PlayerCameraController::Init()
 
 void PlayerCameraController::Uninit()
 {
+	// 自分が鬼になった時は、新しい鬼のカメラの設定を上書きしない
+	if (GetOwner()->GetIsDestroyed())
+	{
+		for (GameObject* oni : GetOwner()->GetScene()->FindObjectsWithTag("Oni"))
+		{
+			if (oni->GetComponent<OniCameraController>()) return;
+		}
+	}
+
 	Input::SetCursorLocked(false);
 	Image::SetCamera3DAutoSync(true);
 }

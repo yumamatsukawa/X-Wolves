@@ -58,6 +58,9 @@ public:
 	// 逃走者が捕まり、鬼になったときの人数変更
 	bool ChangeRunnerToOni();
 
+	// 実際に出現している人数に合わせる
+	void SetPlayerCounts(int runners, int onis);
+
 	// 他のオブジェクトから参照する可能性がある関数
 	GameState GetState() const { return gameState; }			// 現在のゲームの状態を取得
 	GameResult GetResult() const { return gameResult;}			// 現在のゲーム結果を取得

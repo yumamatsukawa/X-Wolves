@@ -78,7 +78,7 @@ void MatchHudController::Draw()
 	}
 
 	// 鬼本人の画面だけ: 動けない残り秒数
-	const int stunSeconds = Network::GetSharedValue(Match::ONI_STUNNED_KEY, 0);
+	const int stunSeconds = Network::GetSharedValue(Match::GetOniStunnedKey(Network::GetLocalPlayerIndex()), 0);
 	if (stunSeconds > 0 && FindMyCharacter("Oni"))
 	{
 		Text::Draw(L"動けない あと" + std::to_wstring(stunSeconds) + L"秒", 0.f, STUN_Y, MakeStyle(32.f, TextAlign::Center, red));
