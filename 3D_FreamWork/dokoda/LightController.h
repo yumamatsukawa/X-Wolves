@@ -19,10 +19,21 @@ private:
 	float minPitch = -80.0f;
 	float maxPitch = 80.0f;
 
+
+	//****New****//
+	//ライトがついているか
+	bool lightOn = true;
+	//****New****//
+
 	//rotateの向きをライトに反映する
 	void ApplyDirection();
 	//近くの逃走者の入力を調べて、rotateを回す
 	void Rotate(float dt);
+
+	//****New****//
+	void SwitchLight();
+	//****New****//
+
 
 public:
 	void Init() override;

@@ -8,6 +8,7 @@
 #include "../Engine/Core/MathUtil.h"
 #include "Match.h"
 #include "MatchInput.h"
+#include"../Engine/Core/Input.h"
 #include "OniBlindController.h"
 
 void LightController::Init() 
@@ -40,8 +41,24 @@ void LightController::ApplyDirection()
 
 void LightController::Update(float dt) 
 {
+	//****New****//
+	//LでLight　On/OFF状態の切り替え
+	if (Input::GetKeyDown(KEY_L))
+	{
+		SwitchLight();
+	}
+	//****New****//
+
+
 	// 回すのはホスト(と1人で遊ぶ時)だけ。クライアントの向きはNetworkが書く
 	if (Match::IsAuthority()) Rotate(dt);
+
+	//****New****//
+	if (lightOn)
+	{
+		CheckOni();
+	}
+	//****New****//
 
 	//ライトの向きに反映する
 	ApplyDirection();
@@ -53,6 +70,7 @@ void LightController::Rotate(float dt)
 
 	// 近くの逃走者が押している向きを調べる(何人押していても速さは同じ)
 	bool left = false, right = false, up = false, down = false;
+
 	for (GameObject* runner : GetOwner()->GetScene()->FindObjectsWithTag("Player"))
 	{
 		auto* identity = runner->GetComponent<NetworkIdentityComponent>();
@@ -67,7 +85,9 @@ void LightController::Rotate(float dt)
 		if (input.IsButtonDown(MatchInput::RUNNER_LIGHT_RIGHT)) right = true;
 		if (input.IsButtonDown(MatchInput::RUNNER_LIGHT_UP)) up = true;
 		if (input.IsButtonDown(MatchInput::RUNNER_LIGHT_DOWN)) down = true;
+		
 	}
+
 
 	float rotateAmount = rotateSpeed * dt;
 
@@ -81,18 +101,19 @@ void LightController::Rotate(float dt)
 	if (transform.rotate.x < minPitch) transform.rotate.x = minPitch;
 	if (transform.rotate.x > maxPitch) transform.rotate.x = maxPitch;
 
-	//ライトの向きに反映する
-	ApplyDirection();
-
-	CheckOni();
 }
 
 void LightController::CheckOni()
 {
 	if (!light) return;
 
+	//****New****//
+	if (!lightOn)return;
+
 	//ライトの位置
 	if (light->GetLightType() != LightType::Spot) return;
+	//****New****//
+
 
 	//ライトの実際の位置,向き,範囲
 	const XMFLOAT3 lightPos = light->GetWorldPosition();
@@ -130,3 +151,16 @@ void LightController::CheckOni()
 		if (auto* blind = oni->GetComponent<OniBlindController>()) blind->Blind();
 	}
 }
+
+//****New****//
+void LightController::SwitchLight()
+{
+	if (!light) return;
+
+	//ライトON/OFF切り替え
+	lightOn = !lightOn;
+
+	//有効状態を変更
+	light->SetEnabled(lightOn);
+}
+//****New****//
