@@ -34,6 +34,7 @@ void GameScene::Init()
 
     CreateGround(*this);
     CreateLight(*this);
+	CreateObjects(*this);
 
     // ゲームの管理役(制限時間・勝敗・イベント)は、ホストと1人で遊ぶ時だけ動かす
     GameObject* manager = nullptr;
