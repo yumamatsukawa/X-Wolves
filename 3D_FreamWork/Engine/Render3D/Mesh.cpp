@@ -1,5 +1,6 @@
 ﻿#include "Mesh.h"
 #include "../Render/Graphics.h"
+#include "../Core/Time.h"
 #include "Lighting.h"
 #include "Shadow.h"
 #include "RenderStats.h"
@@ -15,6 +16,8 @@ ID3D11DeviceContext* Mesh::context = nullptr;
 ID3D11Buffer* Mesh::constantBuffer = nullptr;
 ID3D11Buffer* Mesh::materialBuffer = nullptr;
 ID3D11Buffer* Mesh::cameraBuffer = nullptr;
+ID3D11Buffer* Mesh::effectBuffer = nullptr;
+std::map<std::wstring, ID3D11PixelShader*> Mesh::effectShaders;
 ID3D11VertexShader* Mesh::vertexShader = nullptr;
 ID3D11PixelShader* Mesh::pixelShader = nullptr;
 ID3D11VertexShader* Mesh::shadowVertexShader = nullptr;
@@ -81,6 +84,9 @@ void Mesh::ReleaseSharedResources() {
     if (constantBuffer) { constantBuffer->Release(); constantBuffer = nullptr; }
     if (materialBuffer) { materialBuffer->Release(); materialBuffer = nullptr; }
     if (cameraBuffer) { cameraBuffer->Release(); cameraBuffer = nullptr; }
+    if (effectBuffer) { effectBuffer->Release(); effectBuffer = nullptr; }
+    for (auto& entry : effectShaders) { if (entry.second) entry.second->Release(); }
+    effectShaders.clear();
     if (blendState) { blendState->Release(); blendState = nullptr; }
     if (depthStencilState) { depthStencilState->Release(); depthStencilState = nullptr; }
     if (depthStencilStateNoWrite) { depthStencilStateNoWrite->Release(); depthStencilStateNoWrite = nullptr; }
@@ -294,7 +300,35 @@ bool Mesh::CreateConstantBuffer() {
     if (FAILED(Graphics::device->CreateBuffer(&cbd, nullptr, &materialBuffer))) return false;
 
     cbd.ByteWidth = sizeof(MeshCameraBuffer);
-    return SUCCEEDED(Graphics::device->CreateBuffer(&cbd, nullptr, &cameraBuffer));
+    if (FAILED(Graphics::device->CreateBuffer(&cbd, nullptr, &cameraBuffer))) return false;
+
+    cbd.ByteWidth = sizeof(MeshEffectBuffer);
+    return SUCCEEDED(Graphics::device->CreateBuffer(&cbd, nullptr, &effectBuffer));
+}
+
+ID3D11PixelShader* Mesh::GetEffectShader(const std::wstring& path) {
+    auto found = effectShaders.find(path);
+    if (found != effectShaders.end()) return found->second;
+
+    ID3D11PixelShader* shader = nullptr;
+    ID3DBlob* blob = nullptr;
+    ID3DBlob* err = nullptr;
+    HRESULT hr = D3DCompileFromFile(path.c_str(), nullptr, D3D_COMPILE_STANDARD_FILE_INCLUDE,
+        "PS", "ps_5_0", 0, 0, &blob, &err);
+    if (FAILED(hr)) {
+        // どのファイルが失敗したかと、理由(あれば)を出力する
+        OutputDebugStringW((L"★ 専用シェーダーを読み込めません: " + path + L"\n").c_str());
+        if (err) OutputDebugStringA((char*)err->GetBufferPointer());
+        else OutputDebugStringW(L"★ ファイルが見つからないか、開けません(名前と、実行フォルダへのコピーを確認)\n");
+    }
+    else if (FAILED(Graphics::device->CreatePixelShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &shader))) {
+        OutputDebugStringW((L"★ 専用シェーダーの CreatePixelShader 失敗: " + path + L"\n").c_str());
+    }
+    if (blob) blob->Release();
+    if (err) err->Release();
+
+    effectShaders[path] = shader;   // 失敗(nullptr)も覚えて、毎フレーム読み直さない
+    return shader;
 }
 
 bool Mesh::CreateSampler() {
@@ -508,7 +542,17 @@ void Mesh::DrawWithMatrices(const XMMATRIX& world, const XMMATRIX& viewMatrix, c
     context->VSSetShader(vertexShader, nullptr, 0);
     context->VSSetConstantBuffers(0, 1, &constantBuffer);
 
-    context->PSSetShader(pixelShader, nullptr, 0);
+    ID3D11PixelShader* usedShader = pixelShader;
+    if (!material.shader.empty()) {
+        if (ID3D11PixelShader* effect = GetEffectShader(material.shader)) usedShader = effect;
+
+        MeshEffectBuffer effectData = { material.shaderParams, { Time::GetTime(), 0.f, 0.f, 0.f } };
+        context->Map(effectBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &msr);
+        memcpy(msr.pData, &effectData, sizeof(effectData));
+        context->Unmap(effectBuffer, 0);
+        context->PSSetConstantBuffers(6, 1, &effectBuffer);
+    }
+    context->PSSetShader(usedShader, nullptr, 0);
     ID3D11Buffer* psBuffers[4] = { constantBuffer, nullptr, materialBuffer, cameraBuffer };
     context->PSSetConstantBuffers(0, 4, psBuffers);
     Lighting::Bind();   // b4: 点光源・スポットライト

@@ -334,6 +334,7 @@
     <UpToDateCheckInput Include="$(SolutionDir)Shader3DSkin.hlsl" />
     <UpToDateCheckInput Include="$(SolutionDir)Shader3DCommon.hlsli" />
     <UpToDateCheckInput Include="$(SolutionDir)Shader3DWater.hlsl" />
+    <UpToDateCheckInput Include="$(SolutionDir)ShaderEffectTest.hlsl" />
   </ItemGroup>
   <Target Name="CopyRuntimeFiles" AfterTargets="Build">
     <Exec Command="xcopy /y /d &quot;$(SolutionDir)..\ThirdParty\PhysX\lib\$(PhysXDllDir)\*.dll&quot; &quot;$(OutDir)&quot;" />
@@ -343,6 +344,7 @@
     <Exec Command="xcopy /y /d &quot;$(SolutionDir)Shader3DSkin.hlsl&quot; &quot;$(OutDir)&quot;" />
     <Exec Command="xcopy /y /d &quot;$(SolutionDir)Shader3DCommon.hlsli&quot; &quot;$(OutDir)&quot;" />
     <Exec Command="xcopy /y /d &quot;$(SolutionDir)Shader3DWater.hlsl&quot; &quot;$(OutDir)&quot;" />
+    <Exec Command="xcopy /y /d &quot;$(SolutionDir)ShaderEffectTest.hlsl&quot; &quot;$(OutDir)&quot;" />
   </Target>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -39,6 +39,10 @@ struct Material {
     float    outlineWidth = 0.f;                 // 枠線の太さ(画面のピクセル。遠くても近くても同じ太さ)。0=枠線なし(既定)
     bool     outlineSeeThrough = false;          // true=手前に壁などがあって隠れていても、枠線を描く(壁越しに見える。既定はfalse)
 
+    // ── 専用シェーダー ──
+    std::wstring shader;                         // ピクセルシェーダーのファイル名(空なら普通の見た目)
+    XMFLOAT4 shaderParams{ 0.f, 0.f, 0.f, 0.f }; // シェーダーに自由に送る値
+
     // ── 半透明 ──
     bool     transparent = false;                // true=半透明として描く(color.a が1でも、画像に透明な部分がある時に使う)
 

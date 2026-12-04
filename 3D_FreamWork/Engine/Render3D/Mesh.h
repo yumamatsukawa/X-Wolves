@@ -4,6 +4,7 @@
 #include <DirectXMath.h>
 #include <vector>
 #include <string>
+#include <map>
 #include "../Core/Transform.h"
 #include "../Render/Camera.h"
 #include "Light.h"
@@ -29,6 +30,12 @@ struct MeshConstantBuffer {
 // カメラの位置(Shader3DCommon.hlsli の CameraBuffer, b3)。光沢の計算で「ピクセルからカメラへの向き」を求めるのに使う
 struct MeshCameraBuffer {
     XMFLOAT4 eyePos;   // xyz=カメラのワールド座標
+};
+
+// 専用シェーダーに送る値(b6)
+struct MeshEffectBuffer {
+    XMFLOAT4 params;   // Material::shaderParams
+    XMFLOAT4 time;     // x = 時間(秒) : シェーダーは16バイトで動くため y,z,w は空にする
 };
 
 // カプセルの長い向き(PhysXは元々X軸だが、立って歩く形になるよう、既定はYにする)
@@ -58,6 +65,9 @@ private:
     static ID3D11Buffer* constantBuffer;     // b0: MeshConstantBuffer
     static ID3D11Buffer* materialBuffer;     // b2: MaterialConstantBuffer
     static ID3D11Buffer* cameraBuffer;       // b3: MeshCameraBuffer(点光源・スポットライトの b4 は Lighting が持ち、Draw で Lighting::Bind() する)
+    static ID3D11Buffer* effectBuffer;       // b6: MeshEffectBuffer
+    static std::map<std::wstring, ID3D11PixelShader*> effectShaders;   // ファイル名ごとに1回だけ作る
+    static ID3D11PixelShader* GetEffectShader(const std::wstring& path);
     static ID3D11VertexShader* vertexShader;
     static ID3D11PixelShader* pixelShader;
     static ID3D11VertexShader* shadowVertexShader;   // 影の深度パス用(Shader3D.hlsl の VSShadow。ピクセルシェーダー無し)
