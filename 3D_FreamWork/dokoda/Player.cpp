@@ -19,13 +19,12 @@ GameObject* CreatePlayer(Scene& scene, const NetworkSpawnInfo& info)
 		info.hasAuthority ? BodyType::Dynamic : BodyType::Kinematic,
 		player->transform.scale.x / 2,
 		player->transform.scale.y,
-		100.f,
-		true
+		100.f
 	);
 	if (info.hasAuthority)
 	{
 		// 重力をつける
-		rigidbody->SetUseGravity(false);
+		rigidbody->SetUseGravity(true);
 		// 回転を停止して転倒を防止する
 		rigidbody->SetFreezeRotation(true);
 	}

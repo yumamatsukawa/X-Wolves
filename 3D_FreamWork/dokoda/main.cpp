@@ -2,6 +2,7 @@
 #include "../Engine/Core/GameEngine.h"
 #include "../Engine/Core/Input.h"
 #include "../Engine/Core/SceneManager.h"
+#include "../Engine/Physics/Physics.h"
 #include "TitleScene.h"
 
 #define WINDOW_CLASS_NAME (L"GameWindow")
@@ -56,6 +57,9 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
     // エンジンの初期化
     auto& engine = GameEngine::Get();
     engine.Init(hwnd, WINDOW_W, WINDOW_H);
+
+    Physics::SetTagCollision("NPC", "NPC", TagCollision::Ignore);
+    Physics::SetTagCollision("Player", "NPC", TagCollision::Ignore);
 
     // 最初のシーンの設定
     SceneManager::Get().ChangeScene<TitleScene>();

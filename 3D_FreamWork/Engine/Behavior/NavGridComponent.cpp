@@ -99,7 +99,7 @@ void NavGridComponent::RebuildDebugMesh() {
         for (int x = 0; x < grid.GetCellCountX(); x++) {
             if (grid.IsWalkable(x, z)) continue;
             XMFLOAT3 c = grid.CellToWorld(x, z);
-            if (!plane2D) c.y += 3.f;   // 地面にめり込まないよう少し浮かせる
+            if (!plane2D) c.y += 0.1f;    // 地面にめり込まないよう少し浮かせる
 
             // 角の座標(平面の上で、左手前・右手前・左奥・右奥)
             auto corner = [&](float sx, float sz) {

@@ -7,7 +7,7 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Engine", "Engine\Engine.vcx
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "dokoda", "dokoda\dokoda.vcxproj", "{9C1821BA-EB95-47CF-8BE0-E6C065A57966}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ソリューション項目", "ソリューション項目", "{2022CB0F-8BAF-F49E-0C48-8EF4C96EC109}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "リソース ファイル", "リソース ファイル", "{2022CB0F-8BAF-F49E-0C48-8EF4C96EC109}"
 	ProjectSection(SolutionItems) = preProject
 		Shader.hlsl = Shader.hlsl
 		Shader3D.hlsl = Shader3D.hlsl

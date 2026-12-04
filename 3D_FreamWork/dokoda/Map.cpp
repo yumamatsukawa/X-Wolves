@@ -17,18 +17,21 @@ GameObject* CreateGround(Scene& scene) {
     auto* sprite = Ground->AddComponent<MeshRenderer>(Mesh::CreateCube());
 
     Ground->AddComponent<BoxRigidbodyComponent>(BodyType::Static);   // 動かない物体にする
+
     return Ground;
 }
 
 // 家
 GameObject* CreateHouse(Scene& scene, DirectX::XMFLOAT3 position)
 {
-    GameObject* obj = scene.CreateObject("Cube", "Ground");
+    GameObject* obj = scene.CreateObject("Cube", "Wall");
 
     obj->transform.position = position;
     obj->transform.scale = { 5.0f, 8.0f, 10.0f };
 
     obj->AddComponent<MeshRenderer>(Mesh::CreateCube());
+
+    obj->AddComponent<BoxRigidbodyComponent>(BodyType::Static);   // 動かない物体にする
 
     return obj;
 }
@@ -36,12 +39,14 @@ GameObject* CreateHouse(Scene& scene, DirectX::XMFLOAT3 position)
 //発電所
 GameObject* CreateStation(Scene& scene, DirectX::XMFLOAT3 position)
 {
-    GameObject* obj = scene.CreateObject("Cube", "Ground");
+    GameObject* obj = scene.CreateObject("Cube", "Wall");
 
     obj->transform.position = position;
     obj->transform.scale = { 12.0f, 8.0f, 10.0f };
 
     obj->AddComponent<MeshRenderer>(Mesh::CreateCube());
+
+    obj->AddComponent<BoxRigidbodyComponent>(BodyType::Static);   // 動かない物体にする
 
     return obj;
 }
@@ -49,12 +54,14 @@ GameObject* CreateStation(Scene& scene, DirectX::XMFLOAT3 position)
 //墓場
 GameObject* CreateGraveyard(Scene& scene, DirectX::XMFLOAT3 position)
 {
-    GameObject* obj = scene.CreateObject("Cube", "Ground");
+    GameObject* obj = scene.CreateObject("Cube", "Wall");
 
     obj->transform.position = position;
     obj->transform.scale = { 12.0f, 8.0f, 12.0f };
 
     obj->AddComponent<MeshRenderer>(Mesh::CreateCube());
+
+    obj->AddComponent<BoxRigidbodyComponent>(BodyType::Static);   // 動かない物体にする
 
     return obj;
 }
@@ -62,12 +69,14 @@ GameObject* CreateGraveyard(Scene& scene, DirectX::XMFLOAT3 position)
 //協会
 GameObject* CreateAssociation(Scene& scene, DirectX::XMFLOAT3 position)
 {
-    GameObject* obj = scene.CreateObject("Cube", "Ground");
+    GameObject* obj = scene.CreateObject("Cube", "Wall");
 
     obj->transform.position = position;
     obj->transform.scale = { 17.0f, 8.0f, 5.0f };
 
     obj->AddComponent<MeshRenderer>(Mesh::CreateCube());
+
+    obj->AddComponent<BoxRigidbodyComponent>(BodyType::Static);   // 動かない物体にする
 
     return obj;
 }
@@ -75,12 +84,14 @@ GameObject* CreateAssociation(Scene& scene, DirectX::XMFLOAT3 position)
 //館
 GameObject* CreateMansson(Scene& scene, DirectX::XMFLOAT3 position)
 {
-    GameObject* obj = scene.CreateObject("Cube", "Ground");
+    GameObject* obj = scene.CreateObject("Cube", "Wall");
 
     obj->transform.position = position;
     obj->transform.scale = { 13.0f, 8.0f, 10.0f };
 
     obj->AddComponent<MeshRenderer>(Mesh::CreateCube());
+
+    obj->AddComponent<BoxRigidbodyComponent>(BodyType::Static);   // 動かない物体にする
 
     return obj;
 }
@@ -88,12 +99,14 @@ GameObject* CreateMansson(Scene& scene, DirectX::XMFLOAT3 position)
 // 円形の床
 GameObject* CreateCircle(Scene& scene, DirectX::XMFLOAT3 position)
 {
-    GameObject* obj = scene.CreateObject("Circle", "Ground");
+    GameObject* obj = scene.CreateObject("Circle", "Wall");
 
     obj->transform.position = position;
-    obj->transform.scale = { 8.0f, 2.0f, 8.0f };
+    obj->transform.scale = { 8.0f, 8.0f, 8.0f };
 
 	obj->AddComponent<MeshRenderer>(Mesh::CreateSphere());
+
+    obj->AddComponent<SphereRigidbodyComponent>(BodyType::Static);   // 動かない物体にする
 
     return obj;
 }
@@ -135,5 +148,5 @@ void CreateObjects(Scene& scene)
 	//館
 	CreateMansson(scene, { 45.0f, -0.1f, -33.0f });
     //床
-	CreateCircle(scene, { 0.0f, -0.1f, 0.0f });
+	CreateCircle(scene, { 0.0f, -2.0f, 0.0f });
 }

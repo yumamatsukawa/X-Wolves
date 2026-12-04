@@ -46,13 +46,12 @@ GameObject* CreateNpc(Scene& scene, const NetworkSpawnInfo& info)
 		info.hasAuthority ? BodyType::Dynamic : BodyType::Kinematic,
 		npc->transform.scale.x / 2,
 		npc->transform.scale.y,
-		100.f,
-		true
+		100.f
 	);
 	if (info.hasAuthority)
 	{
 		// 重力をつけない
-		rigidbody->SetUseGravity(false);
+		rigidbody->SetUseGravity(true);
 		// 回転を停止して転倒を防止する
 		rigidbody->SetFreezeRotation(true);
 	}

@@ -18,13 +18,15 @@
 #include "MatchHud.h"
 
 // ゲームシーンの暗さ(仮の値。大きくすると明るくなる)
-static constexpr XMFLOAT3 NIGHT_LIGHT_COLOR{ 0.15f, 0.15f, 0.2f };    // 平行光源の色・強さ(元は1.0)
-static constexpr XMFLOAT3 NIGHT_AMBIENT_COLOR{ 0.08f, 0.08f, 0.1f };  // 環境光(元は0.25)
+static constexpr XMFLOAT3 NIGHT_LIGHT_COLOR{ 0.5f, 0.5f, 0.5f };    // 平行光源の色・強さ(元は1.0)
+static constexpr XMFLOAT3 NIGHT_AMBIENT_COLOR{ 0.25f, 0.25f, 0.25f };  // 環境光(元は0.25)
 
 void GameScene::Init()
 {
     Match::RegisterScenes();
-    RigidbodyComponent::SetDebugDrawEnabled(true);
+    // デバッグ機能
+    RigidbodyComponent::SetDebugDrawEnabled(true);// コライダーの範囲を可視化
+    NavGridComponent::SetDebugDrawEnabled(true);  // ナビゲーションの歩ける範囲を可視化
 
     // シーン全体を暗くする(元の値は覚えておく)
     Light& sunLight = Image::GetLight();
