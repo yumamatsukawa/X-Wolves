@@ -1,4 +1,5 @@
 ﻿#include "NpcController.h"
+#include "Facing.h"
 #include "NpcManager.h"
 #include "Map.h"
 #include "OniCameraController.h"
@@ -15,7 +16,7 @@
 #include "OniController.h"
 #include "Match.h"
 #include "../Engine/Network/Network.h"
-#include "../Engine/Render3D/MeshRenderer.h"
+#include "../Engine/Render3D/ModelRenderer.h"
 
 NpcPersonality MoveData[static_cast<int>(ActionType::Count)] // 性格による各確率の変化
 {
@@ -121,6 +122,20 @@ void NpcController::Update(float dt)
             break;
         }
     }
+
+    // 進む向きを向く(止まっている時・フリーズ中は最後の向きのまま)
+    if (dt > 0.0f && moveType != MoveType::Frieze) FaceMoveDirection(dt);
+}
+
+void NpcController::FaceMoveDirection(float dt)
+{
+    auto* rigidbody = GetOwner()->GetComponent<RigidbodyComponent>(); if (!rigidbody) return;
+
+    // 向きの元は物理の速度(PathFollowComponentが先に書いた値)。小さな揺れは無視する
+    const XMFLOAT3 velocity = rigidbody->GetVelocity();
+    if (velocity.x * velocity.x + velocity.z * velocity.z < TURN_MIN_SPEED * TURN_MIN_SPEED) return;
+
+    Facing::TurnToward(*GetOwner(), velocity.x, velocity.z, dt);
 }
 
 //目的地を設定する関数
@@ -493,7 +508,7 @@ void NpcController::NpcRandomAction()
 
 void NpcController::UpdateFrozenColor(bool frozen)
 {
-    auto* renderer = GetOwner()->GetComponent<MeshRenderer>(); if (!renderer) return;
+    auto* renderer = GetOwner()->GetComponent<ModelRenderer>(); if (!renderer) return;
 
     // 最初に、元の色を覚えておく
     if (!colorSaved)

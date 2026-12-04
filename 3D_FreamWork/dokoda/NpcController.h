@@ -30,6 +30,7 @@ private:
 
 	static constexpr float WALK_SPEED = 10; //歩くスピード
 	static constexpr float DASH_SPEED = 20; //ダッシュスピード
+	static constexpr float TURN_MIN_SPEED = 1.0f; // これより遅い時は向きを変えない
 
 	void NpcSetDestination();            // NPCの次の目的地を設定する処理
 	void NpcRandomAction();              //次の行動をランダムに決める
@@ -47,6 +48,9 @@ private:
 	XMFLOAT3 PlayerDestination(); // プレイヤーの近くを目的地にする
 	XMFLOAT3 MissionDestination(); // ミッションの近くを目的地にする
 	void NpcJump(float dt); // 確率でNPCがJumpするかを決める
+
+	// 進んでいる向きへ体を向ける
+	void FaceMoveDirection(float dt);
 
 public:
 	NpcController(NavGridComponent* n, PathFollowComponent* p) : path(p), nav(n) {}

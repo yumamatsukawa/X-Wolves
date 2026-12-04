@@ -1,5 +1,6 @@
 ﻿#include "PlayerController.h"
 #include "MatchInput.h"
+#include "Facing.h"
 #include "../Engine/Core/GameObject.h"
 #include "../Engine/Physics/RigidbodyComponent.h"
 #include "../Engine/Core/Time.h"
@@ -40,6 +41,9 @@ void PlayerController::Update(float dt)
 	DirectX::XMFLOAT3 velocity = { 0.f, 0.f, 0.f };
 	velocity.x = std::cos(yaw) * side + std::sin(yaw) * front;
 	velocity.z = -std::sin(yaw) * side + std::cos(yaw) * front;
+
+	// 進む向きを向く(範囲の端で速度が削られる前の向きを使う)。止まっている時は最後の向きのまま
+	if (dt > 0.0f && (velocity.x != 0.0f || velocity.z != 0.0f)) Facing::TurnToward(*GetOwner(), velocity.x, velocity.z, dt);
 
 	if (ground && dt > 0.0f)
 	{

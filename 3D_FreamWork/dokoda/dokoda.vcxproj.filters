@@ -68,6 +68,9 @@
     <ClCompile Include="LightController.cpp">
       <Filter>Components</Filter>
     </ClCompile>
+    <ClCompile Include="GhostAnimationController.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
     <ClCompile Include="GimmickController.cpp">
       <Filter>Components</Filter>
     </ClCompile>
@@ -199,6 +202,12 @@
       <Filter>Objects</Filter>
     </ClInclude>
     <ClInclude Include="LightController.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="GhostAnimationController.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="Facing.h">
       <Filter>Components</Filter>
     </ClInclude>
     <ClInclude Include="GimmickController.h">

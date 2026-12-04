@@ -6,7 +6,7 @@
 #include "RenderStats.h"
 #include <climits>
 
-ModelRenderer::ModelRenderer(const std::wstring& path) {
+ModelRenderer::ModelRenderer(const std::wstring& path, float modelScale) : modelScale(modelScale) {
     model = Resources::LoadModel(path);
     if (!model) return;
 
@@ -66,7 +66,12 @@ void ModelRenderer::UpdateModelMatrices() {
     for (int i = 0; i < count; i++) {
         int parent = model->GetNode(i).parent;
         modelMatrices[i] = nodeTransforms[i].GetLocalMatrix();
-        if (parent >= 0) modelMatrices[i] = modelMatrices[i] * modelMatrices[parent];
+        if (parent >= 0) {
+            modelMatrices[i] = modelMatrices[i] * modelMatrices[parent];
+        } else {
+            // 一番上のパーツ: 大きさを補正して、FBXのy=0(足元)をオブジェクトの下端へ(子は親から引き継ぐ)
+            modelMatrices[i] = modelMatrices[i] * XMMatrixScaling(modelScale, modelScale, modelScale) * XMMatrixTranslation(0.f, -0.5f, 0.f);
+        }
     }
 }
 

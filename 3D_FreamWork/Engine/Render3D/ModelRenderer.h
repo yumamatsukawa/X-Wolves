@@ -31,6 +31,7 @@ private:
     bool frustumCulling = false;               // trueなら、画面の外にある時は描かない
     LodSettings lod;                           // 距離で省く設定(既定はすべて使わない)
     bool useModelColors = true;                // trueなら、FBXのマテリアルの色をパーツごとに掛ける
+    float modelScale = 1.f;                    // FBXの大きさの補正
 
     static constexpr float cullingMargin = 1.5f;   // 画面判定の球に持たせる余裕(骨・アニメーションで、止まっている姿よりはみ出すため)
 
@@ -46,7 +47,8 @@ private:
 public:
     // 例: obj->AddComponent<ModelRenderer>(L"Assets/Models/Tank.fbx");
     // 読み込めなかった時は何も描かない(出力ウィンドウに理由が出る)
-    explicit ModelRenderer(const std::wstring& path);
+    // FBXのy=0(足元)がオブジェクトの下端(position.y - scale.y/2)になる。modelScale はFBXの大きさの補正
+    explicit ModelRenderer(const std::wstring& path, float modelScale = 1.f);
     ~ModelRenderer() override;
 
     // 全パーツに同じ画像を貼る(呼ばなければ、FBXに書かれたパーツごとの画像を Assets/ から探して使う)

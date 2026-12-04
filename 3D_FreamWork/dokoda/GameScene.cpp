@@ -19,7 +19,7 @@
 
 // ゲームシーンの暗さ(仮の値。大きくすると明るくなる)
 static constexpr XMFLOAT3 NIGHT_LIGHT_COLOR{ 0.5f, 0.5f, 0.5f };    // 平行光源の色・強さ(元は1.0)
-static constexpr XMFLOAT3 NIGHT_AMBIENT_COLOR{ 0.25f, 0.25f, 0.25f };  // 環境光(元は0.25)
+static constexpr XMFLOAT3 NIGHT_AMBIENT_COLOR{ 0.3f, 0.3f, 0.3f };  // 環境光(元は0.25)
 
 void GameScene::Init()
 {

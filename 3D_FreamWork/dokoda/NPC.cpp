@@ -3,10 +3,13 @@
 #include "Match.h"
 #include "../Engine/Core/Scene.h"
 #include "../Engine/Core/GameObject.h"
-#include "../Engine/Render3D/MeshRenderer.h"
+#include "../Engine/Render3D/ModelRenderer.h"
 #include "../Engine/Physics/RigidbodyComponent.h"
 #include "../Engine/Behavior/NavGridComponent.h"
 #include "../Engine/Network/Network.h"
+
+#include "../Engine/Animation/ModelAnimationComponent.h"
+#include "GhostAnimationController.h"
 
 GameObject* CreateNpc(Scene& scene, const NetworkSpawnInfo& info)
 {
@@ -15,27 +18,30 @@ GameObject* CreateNpc(Scene& scene, const NetworkSpawnInfo& info)
 
 	GameObject* npc = scene.CreateObject("NPC", "NPC");
 	npc->transform.position = info.position;
-	npc->transform.scale = { 1.0f, 2.0f, 1.0f };
+	npc->transform.scale = { 2.0f, 2.0f, 2.0f };
 
-	auto* meshRenderer = npc->AddComponent<MeshRenderer>(Mesh::CreateCapsule(npc->transform.scale.x / 2, npc->transform.scale.y));
-	meshRenderer->SetIgnoreScale(true);
+	// 見た目(大きさの補正0.1 × scale 2 = 0.2倍)
+	auto* model = npc->AddComponent<ModelRenderer>(L"Assets/Ghost.fbx", 0.1f);
+	// アニメーション(再生役が先)
+	npc->AddComponent<ModelAnimationComponent>();
+	npc->AddComponent<GhostAnimationController>(GhostAnimationClips{ "Walk", "Run", "Jump", "Idle" });
 	
 	switch (type)
 	{
 	case NpcType::Zombie:
-		meshRenderer->SetColor(1.0f, 0.0f, 0.0f, 1.0f);
+		model->SetColor(0.96f, 0.80f, 0.69f, 1.0f);
 		break;
 	case NpcType::Vampire:
-		meshRenderer->SetColor(0.0f, 1.0f, 0.0f, 1.0f);
+		model->SetColor(0.0f, 1.0f, 0.0f, 1.0f);
 		 break;
 	case NpcType::Ghost:
-		meshRenderer->SetColor(0.0f, 0.0f, 1.0f, 1.0f);
+		model->SetColor(0.0f, 0.0f, 1.0f, 1.0f);
 		break;
 	case NpcType::Witch:
-		meshRenderer->SetColor(1.0f, 1.0f, 0.0f, 1.0f);
+		model->SetColor(1.0f, 1.0f, 0.0f, 1.0f);
 		break;
 	case NpcType::Reaper:
-		meshRenderer->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+		model->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
 		break;
 	default:
 		break;
@@ -44,7 +50,7 @@ GameObject* CreateNpc(Scene& scene, const NetworkSpawnInfo& info)
 	// 物理はホスト(とオフライン)だけがDynamic。クライアントのコピーはKinematic(位置はNetworkが書く)
 	auto* rigidbody = npc->AddComponent<CapsuleRigidbodyComponent>(
 		info.hasAuthority ? BodyType::Dynamic : BodyType::Kinematic,
-		npc->transform.scale.x / 2,
+		npc->transform.scale.x / 4,
 		npc->transform.scale.y,
 		100.f
 	);

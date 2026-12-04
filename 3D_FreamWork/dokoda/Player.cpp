@@ -1,9 +1,12 @@
 ﻿#include "Player.h"
 #include "../Engine/Core/Scene.h"
+#include "../Engine/Core/MathUtil.h"
 #include "../Engine/Core/GameObject.h"
-#include "../Engine/Render3D/MeshRenderer.h"
+#include "../Engine/Render3D/ModelRenderer.h"
 #include "../Engine/Physics/RigidbodyComponent.h"
 #include "../Engine/Network/Network.h"
+#include "../Engine/Animation/ModelAnimationComponent.h"
+#include "GhostAnimationController.h"
 #include "PlayerController.h"
 #include "PlayerCameraController.h"
 #include "PlayerInputController.h"
@@ -12,12 +15,12 @@ GameObject* CreatePlayer(Scene& scene, const NetworkSpawnInfo& info)
 {
 	GameObject* player = scene.CreateObject("Player", "Player");
 	player->transform.position	= info.position;
-	player->transform.scale = { 1.0f, 2.0f, 1.0f };
+	player->transform.scale		= { 2.0f, 2.0f, 2.0f };	// 高さ2
 
 	// 物理はホスト(とオフライン)だけがDynamic。クライアントのコピーはKinematic(位置はNetworkが書く)
 	auto* rigidbody = player->AddComponent<CapsuleRigidbodyComponent>(
 		info.hasAuthority ? BodyType::Dynamic : BodyType::Kinematic,
-		player->transform.scale.x / 2,
+		player->transform.scale.x * 0.25f,
 		player->transform.scale.y,
 		100.f
 	);
@@ -29,9 +32,11 @@ GameObject* CreatePlayer(Scene& scene, const NetworkSpawnInfo& info)
 		rigidbody->SetFreezeRotation(true);
 	}
 
-	auto* meshRenderer = player->AddComponent<MeshRenderer>(Mesh::CreateCapsule(player->transform.scale.x / 2, player->transform.scale.y));
-	meshRenderer->SetColor(0.0f, 0.0f, 0.0f, 1.0f);
-	meshRenderer->SetIgnoreScale(true);
+	// 見た目(大きさの補正0.1 × scale 2 = 0.2倍)
+	player->AddComponent<ModelRenderer>(L"Assets/Ghost.fbx", 0.1f);
+	// アニメーション(再生役が先)
+	player->AddComponent<ModelAnimationComponent>();
+	player->AddComponent<GhostAnimationController>(GhostAnimationClips{ "Walk", "Run", "Jump", "Idle"});
 
 	// 同期の印(持ち主)と、位置の同期
 	player->AddComponent<NetworkIdentityComponent>()->SetOwnerPlayerIndex(info.ownerPlayerIndex);
